@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectOptions>
+    <Version Value="12"/>
+    <PathDelim Value="\"/>
+    <General>
+      <SessionStorage Value="InProjectDir"/>
+      <Title Value="Simulação da SEFAZ"/>
+      <ResourceType Value="res"/>
+      <Resources Count="3">
+        <Resource_0 FileName="..\sql\banco-inicial.sql" Type="RCDATA" ResourceName="BANCO_INICIAL"/>
+        <Resource_1 FileName="..\sql\atualizar-banco.sql" Type="RCDATA" ResourceName="BANCO_ATUALIZACAO"/>
+        <Resource_2 FileName="banco-versao-2.sql" Type="RCDATA" ResourceName="BANCO_VERSAO_2"/>
+      </Resources>
+    </General>
+    <BuildModes>
+      <Item Name="Default" Default="True"/>
+    </BuildModes>
+    <PublishOptions>
+      <Version Value="2"/>
+      <UseFileFilters Value="True"/>
+    </PublishOptions>
+    <RunParams>
+      <FormatVersion Value="2"/>
+    </RunParams>
+    <RequiredPackages>
+      <Item>
+        <PackageName Value="AnchorDocking"/>
+      </Item>
+      <Item>
+        <PackageName Value="FCL"/>
+      </Item>
+      <Item>
+        <PackageName Value="ACBr_NFe"/>
+      </Item>
+      <Item>
+        <PackageName Value="LCL"/>
+      </Item>
+    </RequiredPackages>
+    <Units>
+      <Unit>
+        <Filename Value="simulacao.lpr"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="usimulatedsefaz.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="USimulatedSefaz"/>
+      </Unit>
+      <Unit>
+        <Filename Value="unfemanifestflowtest.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UNFeManifestFlowTest"/>
+      </Unit>
+    </Units>
+  </ProjectOptions>
+  <CompilerOptions>
+    <Version Value="11"/>
+    <PathDelim Value="\"/>
+    <Target>
+      <Filename Value="../lib/simulacao/simulacao"/>
+    </Target>
+    <SearchPaths>
+      <IncludeFiles Value="$(ProjOutDir)"/>
+      <OtherUnitFiles Value="..\src\utils;..\src\mappers;..\src\services;..\src\interfaces;..\src\factorys;..\src\models;..\src\repositorys;..\src\sql\nfemanifest;..\src\sql\enterprise"/>
+      <UnitOutputDirectory Value="..\lib\simulacao\units"/>
+    </SearchPaths>
+    <Linking>
+      <Debugging>
+        <DebugInfoType Value="dsDwarf2"/>
+      </Debugging>
+    </Linking>
+  </CompilerOptions>
+  <Debugging>
+    <Exceptions>
+      <Item>
+        <Name Value="EAbort"/>
+      </Item>
+      <Item>
+        <Name Value="ECodetoolError"/>
+      </Item>
+      <Item>
+        <Name Value="EFOpenError"/>
+      </Item>
+      <Item>
+        <Name Value="EACBrDFeException"/>
+      </Item>
+      <Item>
+        <Name Value="Exception"/>
+      </Item>
+    </Exceptions>
+  </Debugging>
+</CONFIG>

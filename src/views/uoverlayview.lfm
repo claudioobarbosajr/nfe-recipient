@@ -1,0 +1,15 @@
+object OverlayView: TOverlayView
+  Left = 320
+  Height = 240
+  Top = 117
+  Width = 320
+  AlphaBlend = True
+  AlphaBlendValue = 127
+  BorderStyle = bsNone
+  Caption = 'OverlayView'
+  Color = clBlack
+  Position = poScreenCenter
+  LCLVersion = '4.6.0.0'
+  WindowState = wsMaximized
+  OnActivate = FormActivate
+end

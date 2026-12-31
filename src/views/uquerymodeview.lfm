@@ -1,0 +1,235 @@
+object QueryModeView: TQueryModeView
+  Left = 320
+  Height = 448
+  Top = 117
+  Width = 560
+  BorderStyle = bsNone
+  Caption = 'QueryModeView'
+  ClientHeight = 448
+  ClientWidth = 560
+  Color = clWhite
+  Position = poScreenCenter
+  LCLVersion = '4.6.0.0'
+  object MenuPanel: TPanel
+    Left = 0
+    Height = 60
+    Top = 0
+    Width = 560
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 60
+    ClientWidth = 560
+    Color = 2760707
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object TitleLabel: TLabel
+      Left = 20
+      Height = 20
+      Top = 20
+      Width = 200
+      Caption = 'Consulta à SEFAZ'
+      Font.CharSet = ANSI_CHARSET
+      Font.Color = clWhite
+      Font.Height = -15
+      Font.Name = 'Segoe UI'
+      Font.Pitch = fpVariable
+      Font.Quality = fqDraft
+      ParentFont = False
+    end
+    object ClosePanel: TPanel
+      Left = 528
+      Height = 32
+      Top = 0
+      Width = 32
+      Anchors = [akTop, akRight]
+      BevelOuter = bvNone
+      ClientHeight = 32
+      ClientWidth = 32
+      Color = 3683537
+      ParentBackground = False
+      ParentColor = False
+      TabOrder = 0
+      object CloseImage: TImage
+        Cursor = crHandPoint
+        Left = 0
+        Height = 32
+        Top = 0
+        Width = 32
+        Align = alClient
+        Center = True
+        Picture.Data = {
+          1754506F727461626C654E6574776F726B477261706869630501000089504E47
+          0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+          017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+          597300000EC300000EC301C76FA8640000009A49444154484BB594CB09C0300C
+          4373EE06ED96DDAFBBA9E816FC8975B003EF224B16B4E005604DE2846E9CD08D
+          13BA7102801BC00BE00A6619F432F3D89935121AF93EB1841E7AF9982D0BF640
+          55527A6D400E8A9EB4A05A709AC905D9A248B339B9202A9197AB05642F919713
+          27248C168C7E22BBBCF5279F169D665281B240F184055250F5DA00193F763CB9
+          A3E7BA152774E3846E9CD0CD0FA86AFE8EA3BA5F5B0000000049454E44AE4260
+          82
+        }
+        OnClick = CloseImageClick
+      end
+    end
+  end
+  object CurrentLabel: TLabel
+    Left = 20
+    Height = 38
+    Top = 74
+    Width = 520
+    AutoSize = False
+    Caption = ''
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -13
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    WordWrap = True
+  end
+  object DisabledRadio: TRadioButton
+    Cursor = crHandPoint
+    Left = 20
+    Height = 24
+    Top = 118
+    Width = 300
+    AutoSize = False
+    Caption = 'Desligada'
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    TabOrder = 1
+  end
+  object HomologationRadio: TRadioButton
+    Cursor = crHandPoint
+    Left = 20
+    Height = 24
+    Top = 146
+    Width = 300
+    AutoSize = False
+    Caption = 'Homologação (testes)'
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    TabOrder = 2
+  end
+  object ProductionRadio: TRadioButton
+    Cursor = crHandPoint
+    Left = 20
+    Height = 24
+    Top = 174
+    Width = 300
+    AutoSize = False
+    Caption = 'Produção'
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    TabOrder = 3
+  end
+  object NoteLabel: TLabel
+    Left = 20
+    Height = 58
+    Top = 208
+    Width = 520
+    AutoSize = False
+    Caption = ''
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -13
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    WordWrap = True
+  end
+  object PasswordLabel: TLabel
+    Left = 20
+    Height = 17
+    Top = 274
+    Width = 520
+    AutoSize = False
+    Caption = 'Senha de entrada'
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -13
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+  end
+  object PasswordEdit: TEdit
+    Left = 20
+    Height = 28
+    Top = 294
+    Width = 250
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    CharCase = ecUppercase
+    MaxLength = 30
+    EchoMode = emPassword
+    PasswordChar = '*'
+    TabOrder = 4
+  end
+  object ProblemLabel: TLabel
+    Left = 20
+    Height = 56
+    Top = 330
+    Width = 520
+    AutoSize = False
+    Caption = ''
+    Font.CharSet = ANSI_CHARSET
+    Font.Color = 5460718
+    Font.Height = -13
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    WordWrap = True
+  end
+  object SaveButton: TButton
+    Cursor = crHandPoint
+    Left = 230
+    Height = 33
+    Top = 396
+    Width = 150
+    Caption = 'Salvar'
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    Default = True
+    TabOrder = 5
+  end
+  object CancelButton: TButton
+    Cursor = crHandPoint
+    Left = 390
+    Height = 33
+    Top = 396
+    Width = 150
+    Caption = 'Cancelar'
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    Cancel = True
+    ModalResult = 2
+    TabOrder = 6
+  end
+end

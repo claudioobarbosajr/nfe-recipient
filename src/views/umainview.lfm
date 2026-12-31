@@ -1,0 +1,768 @@
+object MainView: TMainView
+  Left = 320
+  Height = 600
+  Top = 117
+  Width = 800
+  BorderStyle = bsNone
+  Caption = 'Manifesto NFe'
+  ClientHeight = 600
+  ClientWidth = 800
+  Color = 15790320
+  Font.CharSet = ANSI_CHARSET
+  Font.Height = -12
+  Font.Name = 'Segoe UI'
+  Font.Pitch = fpVariable
+  Font.Quality = fqDraft
+  LCLVersion = '4.6.0.0'
+  WindowState = wsMaximized
+  object LeftPanel: TPanel
+    Left = 0
+    Height = 600
+    Top = 0
+    Width = 229
+    Align = alLeft
+    BevelOuter = bvNone
+    ClientHeight = 600
+    ClientWidth = 229
+    Color = 15790320
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object SeparatorPanel: TPanel
+      Left = 228
+      Height = 600
+      Top = 0
+      Width = 1
+      Align = alRight
+      BevelOuter = bvNone
+      Color = clWhite
+      ParentBackground = False
+      ParentColor = False
+      TabOrder = 0
+    end
+    object BackPanel: TPanel
+      Left = 0
+      Height = 96
+      Top = 0
+      Width = 226
+      BevelOuter = bvNone
+      ClientHeight = 96
+      ClientWidth = 226
+      Color = 15790320
+      ParentBackground = False
+      ParentColor = False
+      TabOrder = 1
+      OnClick = BackPanelClick
+      OnMouseEnter = BackPanelMouseEnter
+      OnMouseLeave = BackPanelMouseLeave
+      object BackLabel: TLabel
+        Cursor = crHandPoint
+        Left = 46
+        Height = 20
+        Top = 38
+        Width = 39
+        Caption = 'Voltar'
+        Color = 3488061
+        Font.CharSet = ANSI_CHARSET
+        Font.Height = -15
+        Font.Name = 'Segoe UI'
+        Font.Pitch = fpVariable
+        Font.Quality = fqDraft
+        ParentColor = False
+        ParentFont = False
+        OnClick = BackLabelClick
+        OnMouseEnter = BackPanelMouseEnter
+        OnMouseLeave = BackPanelMouseLeave
+      end
+      object BackImage: TImage
+        Cursor = crHandPoint
+        Left = 12
+        Height = 25
+        Top = 36
+        Width = 25
+        Picture.Data = {
+          1754506F727461626C654E6574776F726B477261706869630A01000089504E47
+          0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+          017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+          597300000EC300000EC301C76FA8640000009F49444154484BB5D4410A83400C
+          85610FD11BB437288146C8657A353D5B0FD0AD8812186198172D745E16DFC23F
+          90808B194C65C804810D021B043608275EA6329BCA2D985D8210184DE56B2AAB
+          A93C83F925088D7AF93B98FF04A1D2BDDC412828CB1D04E672D706EA72577FDC
+          CBF2CD541653F9FC693A3BF0C83EE0527FD1817A0442413B02A1423902A1D17D
+          044220F5B13B68E673DD05021B0436086C3B47B8C164C33BACC8000000004945
+          4E44AE426082
+        }
+        OnClick = BackImageClick
+        OnMouseEnter = BackPanelMouseEnter
+        OnMouseLeave = BackPanelMouseLeave
+      end
+    end
+    object NFeManifestPanel: TPanel
+      Left = 0
+      Height = 50
+      Top = 96
+      Width = 226
+      BevelOuter = bvNone
+      ClientHeight = 50
+      ClientWidth = 226
+      ParentBackground = False
+      TabOrder = 2
+      OnClick = NFeManifestPanelClick
+      OnMouseEnter = NFeManifestPanelMouseEnter
+      OnMouseLeave = NFeManifestPanelMouseLeave
+      object NFeManifestImage: TImage
+        Cursor = crHandPoint
+        Left = 12
+        Height = 25
+        Top = 12
+        Width = 25
+        Picture.Data = {
+          1754506F727461626C654E6574776F726B47726170686963CF01000089504E47
+          0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+          017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+          597300000EC300000EC301C76FA8640000016449444154484BB5944D4A04410C
+          8567E5EF5DD44D1659E41A7A144F32EA01BC8288207A0715440FE011460551F9
+          A00A8A57D5E5744FBB78D0BCBCE45527A95A84DBE23F511173A3220A1C84DB32
+          DC9EC3ED3DDC3ED237DC6143DF444584DB6EB85D84DB77B8FD84DB2ADC9E12F8
+          86238606ADE6770D48B84B455EC3ED38DC768AF856B89D84DB4BD2DCFF65A2C4
+          794ABC09B77D151720769DB4FC89C69B06F4955FE7E4BDE21968D092C3BC345E
+          19303C4E440B54F896A03C2D24E7AC11AB0CD81086B8ADA28E015A72C8D55865
+          C01AB229ADC25F092DA38770FBD4C2731A3CAE6B30A545ACEDDA2D62500C8CC1
+          A970C860D49059B5B16BCA8523E7A811AF0C0097861371897A26C4AEC65E34C0
+          B5E7FA93C8E968017DCE71E603979F0A701B6E7B5A78C8209BE863C7A6B08EFA
+          D851BC6B521105783A181E1BC21A02BEE1F2734DD1AE89169D82AE898AA762D0
+          44859BA034B9CCBC8A360526143FCD9C0A664745CC8D5FFBC6F1762FDB25C600
+          00000049454E44AE426082
+        }
+        OnClick = NFeManifestImageClick
+        OnMouseEnter = NFeManifestPanelMouseEnter
+        OnMouseLeave = NFeManifestPanelMouseLeave
+      end
+      object NFeManifestLabel: TLabel
+        Cursor = crHandPoint
+        Left = 46
+        Height = 20
+        Top = 14
+        Width = 95
+        Caption = 'Manifestações'
+        Color = 3488061
+        Font.CharSet = ANSI_CHARSET
+        Font.Height = -15
+        Font.Name = 'Segoe UI'
+        Font.Pitch = fpVariable
+        Font.Quality = fqDraft
+        ParentColor = False
+        ParentFont = False
+        OnClick = NFeManifestLabelClick
+        OnMouseEnter = NFeManifestPanelMouseEnter
+        OnMouseLeave = NFeManifestPanelMouseLeave
+      end
+    end
+    object EnterprisePanel: TPanel
+      Left = 0
+      Height = 50
+      Top = 146
+      Width = 226
+      BevelOuter = bvNone
+      ClientHeight = 50
+      ClientWidth = 226
+      ParentBackground = False
+      TabOrder = 3
+      OnClick = EnterprisePanelClick
+      OnMouseEnter = EnterprisePanelMouseEnter
+      OnMouseLeave = EnterprisePanelMouseLeave
+      object EnterpriseImage: TImage
+        Cursor = crHandPoint
+        Left = 12
+        Height = 25
+        Top = 12
+        Width = 25
+        Picture.Data = {
+          1754506F727461626C654E6574776F726B477261706869631D01000089504E47
+          0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+          017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+          597300000EC300000EC301C76FA864000000B249444154484BDD95310E83300C
+          45B954860CB95351AFC975DA0E0C545FC292F3632748180686377CDBF2378923
+          A692D374254D201A2D5E25A74FC9691BF0DD6B9B66165AA0395806A0E6C78D3C
+          B4C07468D01411A8412DC74DB47896815CA8CE890E31E8719B8147B5C6670C64
+          6D996A8D3D037DE6AC474754E53D831EB71BF0D7861B30870C782AAD430C7AB0
+          010F136EC03CD8004FFCE80F4786B1705FF2BC27E4D23C50B31A719D7F5B0697
+          D004A2F903A9CF21081CCDD7800000000049454E44AE426082
+        }
+        OnClick = EnterpriseImageClick
+        OnMouseEnter = EnterprisePanelMouseEnter
+        OnMouseLeave = EnterprisePanelMouseLeave
+      end
+      object EnterpriseLabel: TLabel
+        Cursor = crHandPoint
+        Left = 46
+        Height = 20
+        Top = 14
+        Width = 63
+        Caption = 'Empresas'
+        Color = 3488061
+        Font.CharSet = ANSI_CHARSET
+        Font.Height = -15
+        Font.Name = 'Segoe UI'
+        Font.Pitch = fpVariable
+        Font.Quality = fqDraft
+        ParentColor = False
+        ParentFont = False
+        OnClick = EnterpriseLabelClick
+        OnMouseEnter = EnterprisePanelMouseEnter
+        OnMouseLeave = EnterprisePanelMouseLeave
+      end
+    end
+    object PasswordPanel: TPanel
+      Left = 0
+      Height = 50
+      Top = 196
+      Width = 226
+      BevelOuter = bvNone
+      ClientHeight = 50
+      ClientWidth = 226
+      ParentBackground = False
+      TabOrder = 4
+      OnClick = PasswordPanelClick
+      OnMouseEnter = PasswordPanelMouseEnter
+      OnMouseLeave = PasswordPanelMouseLeave
+      object PasswordImage: TImage
+        Cursor = crHandPoint
+        Left = 12
+        Height = 25
+        Top = 12
+        Width = 25
+        Picture.Data = {
+          1754506F727461626C654E6574776F726B477261706869634401000089504E47
+          0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+          017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+          597300000EC300000EC301C76FA864000000D949444154484BED933D0A02410C
+          46F74A0A2952A4D452AF25782AADBDC00A16EA19B4B050F920332C4996D98559
+          44B47830BCFC0D19A611A6664A9CA88D133DAC8469274C3705E77590E7702260
+          234C2F617A0AD351985A3DC36D83FC51037073343A09D3BCE367EA10438EAD1B
+          3C00ABC06DBBCD137088ED8358C60903F68D95589F40EC1EF88C1306ACE010F8
+          0462C8B13EE384E13B072C84E9AC8563B8686D71009A3FF4766340CDD5F6B3CD
+          41692D7D84EBB249E0A303D2BEAD07FF01457E68007EE4A41F0DDF1D89E94187
+          829AA5ED679B57C789DABC01BDDFFC53CCC256FF0000000049454E44AE426082
+        }
+        OnClick = PasswordImageClick
+        OnMouseEnter = PasswordPanelMouseEnter
+        OnMouseLeave = PasswordPanelMouseLeave
+      end
+      object PasswordLabel: TLabel
+        Cursor = crHandPoint
+        Left = 46
+        Height = 20
+        Top = 14
+        Width = 86
+        Caption = 'Trocar senha'
+        Color = 3488061
+        Font.CharSet = ANSI_CHARSET
+        Font.Height = -15
+        Font.Name = 'Segoe UI'
+        Font.Pitch = fpVariable
+        Font.Quality = fqDraft
+        ParentColor = False
+        ParentFont = False
+        OnClick = PasswordLabelClick
+        OnMouseEnter = PasswordPanelMouseEnter
+        OnMouseLeave = PasswordPanelMouseLeave
+      end
+    end
+    object QueryModePanel: TPanel
+      Left = 0
+      Height = 50
+      Top = 246
+      Width = 226
+      BevelOuter = bvNone
+      ClientHeight = 50
+      ClientWidth = 226
+      ParentBackground = False
+      TabOrder = 5
+      OnClick = QueryModePanelClick
+      OnMouseEnter = QueryModePanelMouseEnter
+      OnMouseLeave = QueryModePanelMouseLeave
+      object QueryModeImage: TImage
+        Cursor = crHandPoint
+        Left = 12
+        Height = 25
+        Top = 12
+        Width = 25
+        Picture.Data = {
+          1754506F727461626C654E6574776F726B47726170686963B501000089504E47
+          0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+          017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+          597300000EC300000EC301C76FA8640000014A49444154484BED942D6FC33010
+          860B07070707C736A977B1AFB5E5C1C1FD84C2C1C2C1FC83C2C1C1C1C1C1C2C2
+          C2C2C2C2C1C24DE7F824E7922A493332A98F6429F27BB9F37DD893C9857FC56C
+          860F01F146EF8F228470E508578E60EF097F643982B7D1C1D881B7B08D0E2D1C
+          3DE19A97047316BF392BFD5F6F92433EED3B6722FBFCED095F9376382B1347C5
+          732AC75A6B8204F184A5D63AE153A7323C694D08E1FE3A96CEC2566B2789E95B
+          583A8B3B0E108CB9D5363959F3CBCE7EB081384EF5DDE7B56FC35BF8CCA7CB5B
+          FC68FDA71AC7341D84AB7951586D738AB9993E563D838D04D136DCB0529C6BAD
+          2FA9BC71AC1BA5F5045F51A0E95D4D1808F7AFCA02967521A577D64C6778838B
+          D6005C9A28185CD4848148D31BE35D4D101CF9FA37C49E788B2F69FA0E5A8B64
+          37331AC9DBD36725FBEEF7894F2F6FD0901533E7376BE4905CF87B7E0169ADBB
+          3D77579EF80000000049454E44AE426082
+        }
+        OnClick = QueryModeImageClick
+        OnMouseEnter = QueryModePanelMouseEnter
+        OnMouseLeave = QueryModePanelMouseLeave
+      end
+      object QueryModeLabel: TLabel
+        Cursor = crHandPoint
+        Left = 46
+        Height = 20
+        Top = 14
+        Width = 121
+        Caption = 'Consulta à SEFAZ'
+        Color = 3488061
+        Font.CharSet = ANSI_CHARSET
+        Font.Height = -15
+        Font.Name = 'Segoe UI'
+        Font.Pitch = fpVariable
+        Font.Quality = fqDraft
+        ParentColor = False
+        ParentFont = False
+        OnClick = QueryModeLabelClick
+        OnMouseEnter = QueryModePanelMouseEnter
+        OnMouseLeave = QueryModePanelMouseLeave
+      end
+    end
+  end
+  object ClientPanel: TPanel
+    Left = 229
+    Height = 600
+    Top = 0
+    Width = 571
+    Align = alClient
+    BevelOuter = bvNone
+    ClientHeight = 600
+    ClientWidth = 571
+    Color = 15790320
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 1
+    object MenuPanel: TPanel
+      Left = 0
+      Height = 109
+      Top = 0
+      Width = 571
+      Align = alTop
+      BevelOuter = bvNone
+      ClientHeight = 109
+      ClientWidth = 571
+      Color = 2760707
+      ParentBackground = False
+      ParentColor = False
+      TabOrder = 0
+      object QuickAcessPanel: TPanel
+        Left = 200
+        Height = 91
+        Top = 9
+        Width = 145
+        Anchors = []
+        BevelOuter = bvNone
+        ClientHeight = 91
+        ClientWidth = 145
+        ParentBackground = False
+        TabOrder = 1
+        object RefreshImage: TImage
+          Cursor = crHandPoint
+          Left = 23
+          Height = 25
+          Top = 29
+          Width = 25
+          Picture.Data = {
+            1754506F727461626C654E6574776F726B47726170686963AA01000089504E47
+            0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+            017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+            597300000EC300000EC301C76FA8640000013F49444154484BB595BF4A034110
+            87235A68631DECB4B4F54F9917D0DEF81C22E8E38882602A7D0A051153C6BC80
+            95BD087EF23B4758676763BCDB0C7CC5CECCCD6FF7666EAF07F41649E6A84DE6
+            68C11E30010E835815817DE0DDC8447C725B543814F18962191802D7C03DF038
+            276F7C9B44062581BE15ED6ADA6026B00A3C5BC21DB00BAC04278CD8065EEDD9
+            F33496269D58C215B0141429B1592AEE059E800F7B4DBEC82C0E80CFA8B84817
+            6ACED427CCC97AE06B481723E0D22774257354E0C236DBAC7D30A578EC3F78B1
+            5E366B1FFCE1CC1AA706FAD82C34202AAE716F7C3E41681A641ABDAD205E42A3
+            AD1ECA4E4B0269717D3C3E1EA1AB6507B8B567C7C05A247064095DEC01D84837
+            900AE882D2B720D3C5E52FB3122A7A031CDB697E9DD01FB778EDB625733811FD
+            4C7CFC5F640E4322FA0D2E4CA01A99A3365F048C23EBB46B959C000000004945
+            4E44AE426082
+          }
+          OnClick = RefreshImageClick
+        end
+        object RefeshLabe: TLabel
+          Cursor = crHandPoint
+          Left = 12
+          Height = 15
+          Top = 67
+          Width = 46
+          Caption = 'Atualizar'
+          Font.CharSet = ANSI_CHARSET
+          Font.Color = clWhite
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Pitch = fpVariable
+          Font.Quality = fqDraft
+          ParentFont = False
+          OnClick = RefeshLabeClick
+        end
+        object DownloadImage: TImage
+          Cursor = crHandPoint
+          Left = 95
+          Height = 25
+          Top = 29
+          Width = 25
+          Picture.Data = {
+            1754506F727461626C654E6574776F726B47726170686963EE01000089504E47
+            0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+            017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+            597300000EC300000EC301C76FA8640000018349444154484BB5954D2E055110
+            851F137660209680C402AC026FC2226CC5EF26D80B333F6F408829630647BEA4
+            2A4A7575F7C553C9493A55A7EAE4DEAA5B3D9134F94F741CF346C791B02C695F
+            D2A5A407491F06BEF1118393F39A0476253DE9CBDE245D1BF876830337E7F70A
+            2C4A3AB6E477496792B6242D040EDFF888C1C14E2C7754C08BDF49DA28E21970
+            6E83C8A0C08E114958C9E401C07591BD3E019AC57D72E4CDA2087831643FE024
+            E43EC7C6470213819D17C92D02809E600795C08505695E4E6C15201763843B02
+            CC36E317A725634C80DC57ABD511E00131E3D1C75D6E07D128808F587E685756
+            AB49E0D08E7C64055D806F7C189C2681EA8A5625CD82880B787162709CEF57F4
+            5809D0182C37792D8844C3472C72079BCC68618C5AF457225571706AF1724CE3
+            43AB560405EF0D55F1F5B18706D88A58DFAA5832647F5C15D318CB44C0C27291
+            EA2419706E2C6774D981DFAE6BEEBF695D3B382AF7E9C6F831E3806F3738DF36
+            68AB00E8FB6532E7F89896FC927F24F067741CF3C627A793422238DE055B0000
+            000049454E44AE426082
+          }
+          OnClick = DownloadImageClick
+        end
+        object DownloadLabel: TLabel
+          Cursor = crHandPoint
+          Left = 80
+          Height = 15
+          Top = 67
+          Width = 54
+          Caption = 'Download'
+          Font.CharSet = ANSI_CHARSET
+          Font.Color = clWhite
+          Font.Height = -12
+          Font.Name = 'Segoe UI'
+          Font.Pitch = fpVariable
+          Font.Quality = fqDraft
+          ParentFont = False
+          OnClick = DownloadLabelClick
+        end
+      end
+      object TitleLabel: TLabel
+        Left = 11
+        Height = 20
+        Top = 10
+        Width = 135
+        Caption = 'Manifestação - NF-e'
+        Font.CharSet = ANSI_CHARSET
+        Font.Color = clWhite
+        Font.Height = -15
+        Font.Name = 'Segoe UI'
+        Font.Pitch = fpVariable
+        Font.Quality = fqDraft
+        ParentFont = False
+      end
+      object EnvironmentLabel: TLabel
+        Left = 139
+        Height = 28
+        Top = 38
+        Width = 420
+        Alignment = taRightJustify
+        Anchors = [akTop, akRight]
+        AutoSize = False
+        Caption = 'DESATIVADO'
+        Font.CharSet = ANSI_CHARSET
+        Font.Color = clWhite
+        Font.Height = -20
+        Font.Name = 'Segoe UI'
+        Font.Pitch = fpVariable
+        Font.Quality = fqDraft
+        Font.Style = [fsBold]
+        ParentFont = False
+      end
+      object EnterpriseComboBox: TComboBox
+        Left = 139
+        Height = 28
+        Top = 70
+        Width = 420
+        Anchors = [akTop, akRight]
+        ItemHeight = 20
+        Font.CharSet = ANSI_CHARSET
+        Font.Height = -15
+        Font.Name = 'Segoe UI'
+        Font.Pitch = fpVariable
+        Font.Quality = fqDraft
+        ParentFont = False
+        ParentShowHint = False
+        ShowHint = True
+        Style = csDropDownList
+        TabOrder = 2
+      end
+      object MenuImage: TImage
+        Cursor = crHandPoint
+        Left = 24
+        Height = 25
+        Top = 38
+        Width = 25
+        Picture.Data = {
+          1754506F727461626C654E6574776F726B47726170686963F900000089504E47
+          0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+          017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+          597300000EC300000EC301C76FA8640000008E49444154484BED94310E802014
+          43993DADC6CB397804EFE029D4B1A606931F3E04C1CF469337FC026D60C00170
+          2D518635CAB0460E238003712D0086F0F017E4C070B205ECBE64AD299103C5C0
+          701343195E5522072B9DFEB9A305B1272A851957AA801BD4350B6106F5CC72A1
+          17BCF4822CBD204BB2807F48D3AF62F20B7FC58C3956D0046558A30C6B9461CD
+          0DBD47380935F66DF00000000049454E44AE426082
+        }
+        OnClick = MenuImageClick
+      end
+      object MenuLabel: TLabel
+        Cursor = crHandPoint
+        Left = 22
+        Height = 15
+        Top = 76
+        Width = 31
+        Caption = 'Menu'
+        Font.CharSet = ANSI_CHARSET
+        Font.Color = clWhite
+        Font.Height = -12
+        Font.Name = 'Segoe UI'
+        Font.Pitch = fpVariable
+        Font.Quality = fqDraft
+        ParentFont = False
+        OnClick = MenuLabelClick
+      end
+      object ClosePanel: TPanel
+        Left = 540
+        Height = 32
+        Top = 0
+        Width = 32
+        Anchors = [akTop, akRight]
+        BevelOuter = bvNone
+        ClientHeight = 32
+        ClientWidth = 32
+        Color = 3683537
+        ParentBackground = False
+        ParentColor = False
+        TabOrder = 0
+        object CloseImage: TImage
+          Cursor = crHandPoint
+          Left = 0
+          Height = 32
+          Top = 0
+          Width = 32
+          Align = alClient
+          Anchors = [akTop, akRight]
+          Center = True
+          Picture.Data = {
+            1754506F727461626C654E6574776F726B477261706869630501000089504E47
+            0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+            017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+            597300000EC300000EC301C76FA8640000009A49444154484BB594CB09C0300C
+            4373EE06ED96DDAFBBA9E816FC8975B003EF224B16B4E005604DE2846E9CD08D
+            13BA7102801BC00BE00A6619F432F3D89935121AF93EB1841E7AF9982D0BF640
+            55527A6D400E8A9EB4A05A709AC905D9A248B339B9202A9197AB05642F919713
+            27248C168C7E22BBBCF5279F169D665281B240F184055250F5DA00193F763CB9
+            A3E7BA152774E3846E9CD0CD0FA86AFE8EA3BA5F5B0000000049454E44AE4260
+            82
+          }
+          OnClick = CloseImageClick
+        end
+      end
+    end
+    object NFeDBGrid: TDBGrid
+      Left = 0
+      Height = 491
+      Top = 109
+      Width = 571
+      Align = alClient
+      AlternateColor = 16645629
+      AutoFillColumns = True
+      Color = clWhite
+      Columns = <      
+        item
+          ReadOnly = True
+          SizePriority = 0
+          Title.Caption = 'ID'
+          Width = 0
+          Visible = False
+          FieldName = 'ID'
+        end      
+        item
+          Alignment = taCenter
+          ReadOnly = True
+          SizePriority = 0
+          Title.Alignment = taCenter
+          Title.Caption = 'Data/Hora'
+          Width = 165
+          FieldName = 'ISSUE_DATE'
+        end      
+        item
+          ReadOnly = True
+          Title.Alignment = taCenter
+          Title.Caption = 'Razão Social/Nome Fantásia Emissor'
+          Width = 15
+          FieldName = 'ISSUER'
+        end      
+        item
+          Alignment = taRightJustify
+          ReadOnly = True
+          SizePriority = 0
+          Title.Alignment = taRightJustify
+          Title.Caption = 'Valor Total'
+          Width = 125
+          FieldName = 'TOTAL_VALUE'
+        end      
+        item
+          Alignment = taCenter
+          ReadOnly = True
+          SizePriority = 0
+          Title.Alignment = taCenter
+          Title.Caption = 'Situação'
+          Width = 100
+          FieldName = 'SITUATION'
+        end      
+        item
+          Alignment = taCenter
+          ReadOnly = True
+          Title.Alignment = taCenter
+          Title.Caption = 'Chave de Acesso'
+          Width = 15
+          FieldName = 'NFE_KEY'
+        end      
+        item
+          Alignment = taCenter
+          ButtonStyle = cbsPickList
+          PickList.Strings = (
+            'CIÊNCIA DA OPERAÇÃO'
+            'CONFIRMAÇÃO DA OPERAÇÃO'
+            'DESCONHECIMENTO DA OPERAÇÃO'
+            'OPERAÇÃO NÃO REALIZADA'
+          )
+          SizePriority = 0
+          Title.Alignment = taCenter
+          Title.Caption = 'Manifestação'
+          Width = 250
+          FieldName = 'EVENT_STATUS'
+        end>
+      DataSource = NFeDataSource
+      FixedColor = 2760707
+      FixedCols = 0
+      FixedHotColor = 2760707
+      Flat = True
+      Font.CharSet = ANSI_CHARSET
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Font.Pitch = fpVariable
+      Font.Quality = fqDraft
+      Options = [dgEditing, dgTitles, dgColumnResize, dgColumnMove, dgColLines, dgRowLines, dgTabs, dgAlwaysShowSelection, dgCancelOnExit, dgTruncCellHints]
+      ParentFont = False
+      ReadOnly = True
+      Scrollbars = ssAutoVertical
+      TabOrder = 1
+      TitleFont.CharSet = ANSI_CHARSET
+      TitleFont.Color = clWhite
+      TitleFont.Height = -12
+      TitleFont.Name = 'Segoe UI'
+      TitleFont.Pitch = fpVariable
+      TitleFont.Quality = fqDraft
+      OnPrepareCanvas = NFeDBGridPrepareCanvas
+    end
+  end
+  object NFeBufDataset: TBufDataset
+    FieldDefs = <>
+    Left = 699
+    Top = 175
+    object NFeBufDatasetID: TLongintField
+      FieldKind = fkData
+      FieldName = 'ID'
+      Index = 0
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+    end
+    object NFeBufDatasetISSUE_DATE: TDateTimeField
+      FieldKind = fkData
+      FieldName = 'ISSUE_DATE'
+      Index = 1
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+    end
+    object NFeBufDatasetISSUER: TStringField
+      FieldKind = fkData
+      FieldName = 'ISSUER'
+      Index = 2
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+      Size = 60
+    end
+    object NFeBufDatasetTOTAL_VALUE: TCurrencyField
+      FieldKind = fkData
+      FieldName = 'TOTAL_VALUE'
+      Index = 3
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+    end
+    object NFeBufDatasetNFE_KEY: TStringField
+      FieldKind = fkData
+      FieldName = 'NFE_KEY'
+      Index = 4
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+      Size = 44
+    end
+    object NFeBufDatasetFULL_XML: TBlobField
+      FieldKind = fkData
+      FieldName = 'FULL_XML'
+      Index = 5
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+    end
+    object NFeBufDatasetEVENT_STATUS: TStringField
+      FieldKind = fkData
+      FieldName = 'EVENT_STATUS'
+      Index = 6
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+      Size = 600
+    end
+    object NFeBufDatasetSITUATION: TStringField
+      FieldKind = fkData
+      FieldName = 'SITUATION'
+      Index = 7
+      LookupCache = False
+      ProviderFlags = [pfInUpdate, pfInWhere]
+      ReadOnly = False
+      Required = False
+      Size = 20
+    end
+  end
+  object NFeDataSource: TDataSource
+    DataSet = NFeBufDataset
+    Left = 699
+    Top = 240
+  end
+  object SaveDialog: TSaveDialog
+    Title = 'Salvar xml em'
+    Left = 699
+    Top = 309
+  end
+end

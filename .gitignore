@@ -1,0 +1,23 @@
+# Certificados, credenciais e bancos
+*.pfx
+*.p12
+*.pem
+*.key
+*.dpapi
+*.fdb
+
+# Configuracao de cada computador
+bin/*.ini
+
+# Dados gerados pelo programa
+bin/log/
+bin/nfe/
+bin/certificados/
+bin/copias/
+
+# Compilacao e sessao do Lazarus
+lib/
+tests/*.res
+*.exe
+*.lps
+backup/

@@ -1,0 +1,141 @@
+object LoginView: TLoginView
+  Left = 320
+  Height = 220
+  Top = 117
+  Width = 320
+  BorderStyle = bsNone
+  Caption = 'LoginView'
+  ClientHeight = 220
+  ClientWidth = 320
+  Color = clWhite
+  Position = poScreenCenter
+  LCLVersion = '4.6.0.0'
+  object MenuPanel: TPanel
+    Left = 0
+    Height = 94
+    Top = 0
+    Width = 320
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 94
+    ClientWidth = 320
+    Color = 2760707
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object TitleLabel: TLabel
+      Left = 11
+      Height = 20
+      Top = 9
+      Width = 96
+      Caption = 'Hora do Login'
+      Font.CharSet = ANSI_CHARSET
+      Font.Color = clWhite
+      Font.Height = -15
+      Font.Name = 'Segoe UI'
+      Font.Pitch = fpVariable
+      Font.Quality = fqDraft
+      ParentFont = False
+    end
+    object MenuImage: TImage
+      Cursor = crHandPoint
+      Left = 24
+      Height = 25
+      Top = 36
+      Width = 25
+      Picture.Data = {
+        1754506F727461626C654E6574776F726B477261706869636201000089504E47
+        0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+        017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+        597300000EC300000EC301C76FA864000000F749444154484BED943D0AC24010
+        85A38D9587B0F70E560A9EC146F022DE442B0B2FE105B4F2042A765A8B3FF0C9
+        C355E2EC9AC46CEC1CF860F26667DEB0244980E4977842D57842801A300256C0
+        05380273A01D38EBE10981E1331E7103D6C0DE3D9F807EA0E72B036DAED0F6AD
+        94E900380307A011E82B6CA0C1DAFC393CCD109802F540ED852718AEEE5AAC5E
+        184F30289601BD309E60A8DCA00B6CDCE032B175333E1A68B8DE756D5D06F5EE
+        B20C143157A25EC54BB307B20C9AC0D8A1DCD6A30D26AEAE506EEBD1068B9481
+        725B8F36E8A40C94DB7AB4C1B3FE36C0F037C825D7409FFA4FBF64FD4774A06C
+        A8B7976550399E50357709423FEABBF57CD80000000049454E44AE426082
+      }
+    end
+    object MenuLabel: TLabel
+      Cursor = crHandPoint
+      Left = 22
+      Height = 15
+      Top = 65
+      Width = 30
+      Caption = 'Login'
+      Font.CharSet = ANSI_CHARSET
+      Font.Color = clWhite
+      Font.Height = -12
+      Font.Name = 'Segoe UI'
+      Font.Pitch = fpVariable
+      Font.Quality = fqDraft
+      ParentFont = False
+    end
+    object ClosePanel: TPanel
+      Left = 288
+      Height = 32
+      Top = 0
+      Width = 32
+      Anchors = [akTop, akRight]
+      BevelOuter = bvNone
+      ClientHeight = 32
+      ClientWidth = 32
+      Color = 3683537
+      ParentBackground = False
+      ParentColor = False
+      TabOrder = 0
+      object CloseImage: TImage
+        Cursor = crHandPoint
+        Left = 0
+        Height = 32
+        Top = 0
+        Width = 32
+        Align = alClient
+        Center = True
+        Picture.Data = {
+          1754506F727461626C654E6574776F726B477261706869630501000089504E47
+          0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+          017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+          597300000EC300000EC301C76FA8640000009A49444154484BB594CB09C0300C
+          4373EE06ED96DDAFBBA9E816FC8975B003EF224B16B4E005604DE2846E9CD08D
+          13BA7102801BC00BE00A6619F432F3D89935121AF93EB1841E7AF9982D0BF640
+          55527A6D400E8A9EB4A05A709AC905D9A248B339B9202A9197AB05642F919713
+          27248C168C7E22BBBCF5279F169D665281B240F184055250F5DA00193F763CB9
+          A3E7BA152774E3846E9CD0CD0FA86AFE8EA3BA5F5B0000000049454E44AE4260
+          82
+        }
+        OnClick = CloseImageClick
+      end
+    end
+  end
+  object PasswordEdit: TEdit
+    Left = 88
+    Height = 28
+    Top = 146
+    Width = 144
+    Alignment = taCenter
+    CharCase = ecUppercase
+    EchoMode = emPassword
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    MaxLength = 30
+    ParentFont = False
+    PasswordChar = '*'
+    TabOrder = 1
+  end
+  object PasswordLabel: TLabel
+    Left = 88
+    Height = 15
+    Top = 124
+    Width = 144
+    Alignment = taCenter
+    Anchors = []
+    AutoSize = False
+    Caption = 'Senha'
+  end
+end

@@ -1,0 +1,200 @@
+object EnterpriseView: TEnterpriseView
+  Left = 320
+  Height = 480
+  Top = 117
+  Width = 1100
+  BorderStyle = bsNone
+  Caption = 'EnterpriseView'
+  ClientHeight = 480
+  ClientWidth = 1100
+  Color = clWhite
+  Position = poScreenCenter
+  LCLVersion = '4.6.0.0'
+  object MenuPanel: TPanel
+    Left = 0
+    Height = 60
+    Top = 0
+    Width = 1100
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 60
+    ClientWidth = 1100
+    Color = 2760707
+    ParentBackground = False
+    ParentColor = False
+    TabOrder = 0
+    object TitleLabel: TLabel
+      Left = 20
+      Height = 20
+      Top = 20
+      Width = 200
+      Caption = 'Empresas'
+      Font.CharSet = ANSI_CHARSET
+      Font.Color = clWhite
+      Font.Height = -15
+      Font.Name = 'Segoe UI'
+      Font.Pitch = fpVariable
+      Font.Quality = fqDraft
+      ParentFont = False
+    end
+    object ClosePanel: TPanel
+      Left = 1068
+      Height = 32
+      Top = 0
+      Width = 32
+      Anchors = [akTop, akRight]
+      BevelOuter = bvNone
+      ClientHeight = 32
+      ClientWidth = 32
+      Color = 3683537
+      ParentBackground = False
+      ParentColor = False
+      TabOrder = 0
+      object CloseImage: TImage
+        Cursor = crHandPoint
+        Left = 0
+        Height = 32
+        Top = 0
+        Width = 32
+        Align = alClient
+        Center = True
+        Picture.Data = {
+          1754506F727461626C654E6574776F726B477261706869630501000089504E47
+          0D0A1A0A0000000D4948445200000018000000180806000000E0773DF8000000
+          017352474200AECE1CE90000000467414D410000B18F0BFC6105000000097048
+          597300000EC300000EC301C76FA8640000009A49444154484BB594CB09C0300C
+          4373EE06ED96DDAFBBA9E816FC8975B003EF224B16B4E005604DE2846E9CD08D
+          13BA7102801BC00BE00A6619F432F3D89935121AF93EB1841E7AF9982D0BF640
+          55527A6D400E8A9EB4A05A709AC905D9A248B339B9202A9197AB05642F919713
+          27248C168C7E22BBBCF5279F169D665281B240F184055250F5DA00193F763CB9
+          A3E7BA152774E3846E9CD0CD0FA86AFE8EA3BA5F5B0000000049454E44AE4260
+          82
+        }
+        OnClick = CloseImageClick
+      end
+    end
+  end
+  object EnterpriseGrid: TStringGrid
+    Left = 20
+    Height = 330
+    Top = 80
+    Width = 1060
+    AlternateColor = 16645629
+    AutoFillColumns = True
+    BorderStyle = bsSingle
+    ColCount = 5
+    Columns = <      
+      item
+        ReadOnly = True
+        SizePriority = 1
+        Title.Caption = 'Razão social'
+        Width = 330
+      end      
+      item
+        ReadOnly = True
+        SizePriority = 0
+        Title.Caption = 'CNPJ'
+        Width = 150
+      end      
+      item
+        ReadOnly = True
+        SizePriority = 0
+        Title.Caption = 'UF'
+        Width = 40
+      end      
+      item
+        ReadOnly = True
+        SizePriority = 0
+        Title.Caption = 'Certificado'
+        Width = 420
+      end      
+      item
+        ReadOnly = True
+        SizePriority = 0
+        Title.Caption = 'Situação'
+        Width = 90
+      end>
+    DefaultRowHeight = 26
+    FixedColor = 2760707
+    FixedCols = 0
+    Flat = True
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -12
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goRowSelect, goThumbTracking, goSmoothScroll]
+    RowCount = 1
+    ScrollBars = ssAutoVertical
+    TabOrder = 1
+    TitleFont.CharSet = ANSI_CHARSET
+    TitleFont.Color = clWhite
+    TitleFont.Height = -12
+    TitleFont.Name = 'Segoe UI'
+    TitleFont.Pitch = fpVariable
+    TitleFont.Quality = fqDraft
+    OnPrepareCanvas = EnterpriseGridPrepareCanvas
+  end
+  object NewButton: TButton
+    Cursor = crHandPoint
+    Left = 20
+    Height = 33
+    Top = 428
+    Width = 150
+    Caption = 'Nova empresa'
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    TabOrder = 2
+  end
+  object EditButton: TButton
+    Cursor = crHandPoint
+    Left = 180
+    Height = 33
+    Top = 428
+    Width = 150
+    Caption = 'Editar'
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    TabOrder = 3
+  end
+  object ActiveButton: TButton
+    Cursor = crHandPoint
+    Left = 340
+    Height = 33
+    Top = 428
+    Width = 150
+    Caption = 'Desativar'
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    TabOrder = 4
+  end
+  object CloseButton: TButton
+    Cursor = crHandPoint
+    Left = 930
+    Height = 33
+    Top = 428
+    Width = 150
+    Caption = 'Fechar'
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    ModalResult = 2
+    TabOrder = 5
+  end
+end

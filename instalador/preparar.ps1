@@ -1,0 +1,88 @@
+param(
+  [Parameter(Mandatory = $true)][string]$Firebird,
+  [string]$Lazbuild = 'C:\lazarus\lazbuild.exe',
+  [string]$Strip = 'C:\lazarus\fpc\3.2.2\bin\i386-win32\strip.exe',
+  [string]$LazbuildArgs = ''
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$out = Join-Path $root 'lib\instalador'
+$build = "$out\fonte"
+$package = "$out\pacote"
+
+foreach ($folder in $build, $package) {
+  if (Test-Path $folder) { Remove-Item $folder -Recurse -Force }
+  New-Item -ItemType Directory -Force $folder | Out-Null
+}
+
+# Compila em uma copia: o projeto grava em bin, que pode ser uma instalacao em uso.
+Copy-Item "$root\src", "$root\sql" $build -Recurse
+$arguments = @('--build-all', "$build\src\cbmanifestonfe.lpi")
+if ($LazbuildArgs) { $arguments = $LazbuildArgs.Split(' ') + $arguments }
+& $Lazbuild @arguments | Out-File "$out\compilacao.log"
+if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar. Veja $out\compilacao.log" }
+
+$expected = @('ManifestoNFe.exe')
+Copy-Item "$build\bin\ManifestoNFe.exe" $package
+& $Strip "$package\ManifestoNFe.exe"
+if ($LASTEXITCODE -ne 0) { throw 'Falha ao retirar as informacoes de depuracao.' }
+
+$program = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes("$package\ManifestoNFe.exe"))
+foreach ($text in 'CREATE TABLE NFE_CANCELLATION (', 'ALTER TABLE NFE_MANIFEST ADD ORIGINAL_XML') {
+  if (-not $program.Contains($text)) { throw 'O executavel esta sem os scripts do banco.' }
+}
+
+function Test-X86([string]$FileName) {
+  $bytes = [IO.File]::ReadAllBytes($FileName)
+  [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 60) + 4) -eq 0x14c
+}
+
+$client = Join-Path $Firebird 'fbclient.dll'
+if (-not (Test-Path $client)) { throw "Nao ha fbclient.dll em $Firebird" }
+if (-not (Test-X86 $client)) { throw 'O Firebird precisa ser o de 32 bits.' }
+$version = (Get-Item $client).VersionInfo
+if ($version.FileMajorPart -ne 5) { throw 'Use o Firebird 5.' }
+
+foreach ($name in 'fbclient.dll', 'firebird.msg', 'ib_util.dll', 'icudt63.dll', 'icudt63l.dat', 'icuin63.dll', 'icuuc63.dll',
+  'msvcp140.dll', 'vcruntime140.dll', 'zlib1.dll', 'plugins\engine13.dll', 'intl\fbintl.dll', 'intl\fbintl.conf',
+  'tzdata\ids.dat', 'tzdata\metaZones.res', 'tzdata\timezoneTypes.res', 'tzdata\windowsZones.res', 'tzdata\zoneinfo64.res',
+  'IPLicense.txt', 'IDPLicense.txt') {
+  $target = Join-Path $package $name
+  New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+  Copy-Item "$Firebird\$name" $target
+  $expected += $name
+}
+Copy-Item "$PSScriptRoot\firebird.conf" $package
+$expected += 'firebird.conf'
+
+foreach ($line in Get-Content "$PSScriptRoot\arquivos.txt") {
+  if (-not $line.Trim() -or $line.StartsWith('#')) { continue }
+  if (-not $line.StartsWith('bin/')) { throw "Linha inesperada em arquivos.txt: $line" }
+  $relative = $line.Substring(4).Replace('/', '\')
+  $target = Join-Path $package $relative
+  New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+  Copy-Item (Join-Path "$root\bin" $relative) $target
+  $expected += $relative
+}
+
+$found = @(Get-ChildItem $package -Recurse -File | ForEach-Object { $_.FullName.Substring($package.Length + 1) })
+$difference = @(Compare-Object ($expected | Sort-Object) ($found | Sort-Object))
+if ($difference.Count -gt 0) { throw "Arquivos diferentes da lista: $($difference.InputObject -join ', ')" }
+
+$allowed = '^(ManifestoNFe\.exe|firebird\.(msg|conf)|icudt63l\.dat|I(D)?PLicense\.txt|[^\\]+\.dll|plugins\\engine13\.dll|intl\\fbintl\.(dll|conf)|tzdata\\\w+\.(dat|res)|Schemas\\([^\\]+\\)*[^\\]+\.xsd)$'
+$forbidden = @($found | Where-Object { $_ -notmatch $allowed })
+if ($forbidden.Count -gt 0) { throw "Tipo de arquivo proibido no instalador: $($forbidden -join ', ')" }
+
+$found | Sort-Object | ForEach-Object { "$((Get-FileHash "$package\$_").Hash)  $_" } | Set-Content "$out\conteudo.txt" -Encoding ASCII
+"Pacote conferido: $($found.Count) arquivos. Lista com hash em $out\conteudo.txt"
+"Firebird embutido: $($version.FileVersion)"
+
+$iscc = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+  "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $iscc) {
+  Write-Warning 'O Inno Setup 6 nao esta instalado: o instalador nao foi gerado.'
+  exit 0
+}
+& $iscc "$PSScriptRoot\manifestonfe.iss"
+exit $LASTEXITCODE

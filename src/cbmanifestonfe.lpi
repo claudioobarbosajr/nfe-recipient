@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CONFIG>
+  <ProjectOptions>
+    <Version Value="12"/>
+    <PathDelim Value="\"/>
+    <General>
+      <SessionStorage Value="InProjectDir"/>
+      <Title Value="Manifestão de NFe&apos;s"/>
+      <Scaled Value="True"/>
+      <ResourceType Value="res"/>
+      <UseXPManifest Value="True"/>
+      <XPManifest>
+        <DpiAware Value="True"/>
+        <TextName Value="br.com.cb.manifestonfe"/>
+        <TextDesc Value="Manifestão de NFe&apos;s"/>
+      </XPManifest>
+      <Icon Value="0"/>
+      <Resources Count="2">
+        <Resource_0 FileName="..\sql\banco-inicial.sql" Type="RCDATA" ResourceName="BANCO_INICIAL"/>
+        <Resource_1 FileName="..\sql\atualizar-banco.sql" Type="RCDATA" ResourceName="BANCO_ATUALIZACAO"/>
+      </Resources>
+    </General>
+    <VersionInfo>
+      <UseVersionInfo Value="True"/>
+      <MajorVersionNr Value="1"/>
+      <BuildNr Value="7"/>
+      <StringTable CompanyName="CB" FileDescription="Manifesto NFe" InternalName="Manifesto NFe" OriginalFilename="Manifesto NFe" ProductName="Manifesto NFe"/>
+    </VersionInfo>
+    <BuildModes>
+      <Item Name="Default" Default="True"/>
+    </BuildModes>
+    <PublishOptions>
+      <Version Value="2"/>
+      <UseFileFilters Value="True"/>
+    </PublishOptions>
+    <RunParams>
+      <FormatVersion Value="2"/>
+    </RunParams>
+    <RequiredPackages>
+      <Item>
+        <PackageName Value="AnchorDocking"/>
+      </Item>
+      <Item>
+        <PackageName Value="FCL"/>
+      </Item>
+      <Item>
+        <PackageName Value="ACBr_NFe"/>
+      </Item>
+      <Item>
+        <PackageName Value="LCL"/>
+      </Item>
+    </RequiredPackages>
+    <Units>
+      <Unit>
+        <Filename Value="cbmanifestonfe.lpr"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="views\umainview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="MainView"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <UnitName Value="UMainView"/>
+      </Unit>
+      <Unit>
+        <Filename Value="controllers\umaincontroller.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UMainController"/>
+      </Unit>
+      <Unit>
+        <Filename Value="models\uenterprisemodel.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UEnterpriseModel"/>
+      </Unit>
+      <Unit>
+        <Filename Value="utils\udirectoryutil.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UDirectoryUtil"/>
+      </Unit>
+      <Unit>
+        <Filename Value="utils\ustringutil.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UStringUtil"/>
+      </Unit>
+      <Unit>
+        <Filename Value="utils\udateutil.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UDateUtil"/>
+      </Unit>
+      <Unit>
+        <Filename Value="utils\uclassmetadatautil.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UClassMetadataUtil"/>
+      </Unit>
+      <Unit>
+        <Filename Value="mappers\uqueryparammapper.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UQueryParamMapper"/>
+      </Unit>
+      <Unit>
+        <Filename Value="utils\usqlgeneratorutil.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="USQLGeneratorUtil"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\ufirebirdconnectionservice.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UFirebirdConnectionService"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\ufirebirdtransactionservice.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UFirebirdTransactionService"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\ufirebirdqueryservice.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UFirebirdQueryService"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\uinifileservice.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UIniFileService"/>
+      </Unit>
+      <Unit>
+        <Filename Value="interfaces\uilogwriter.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UILogWriter"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\utextfileservice.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UTextFileService"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\ulogservice.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="ULogService"/>
+      </Unit>
+      <Unit>
+        <Filename Value="factorys\ufirebirdfactory.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UFirebirdFactory"/>
+      </Unit>
+      <Unit>
+        <Filename Value="repositorys\unfemanifestrepository.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UNFeManifestRepository"/>
+      </Unit>
+      <Unit>
+        <Filename Value="interfaces\uirepositoryprovider.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UIRepositoryProvider"/>
+      </Unit>
+      <Unit>
+        <Filename Value="utils\uviewutil.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UViewUtil"/>
+      </Unit>
+      <Unit>
+        <Filename Value="controllers\ulogincontroller.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="ULoginController"/>
+      </Unit>
+      <Unit>
+        <Filename Value="views\uloginview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="LoginView"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <UnitName Value="ULoginView"/>
+      </Unit>
+      <Unit>
+        <Filename Value="views\uoverlayview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="OverlayView"/>
+        <ResourceBaseClass Value="Form"/>
+        <UnitName Value="UOverlayView"/>
+      </Unit>
+      <Unit>
+        <Filename Value="controllers\uoverlaycontroller.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UOverlayController"/>
+      </Unit>
+      <Unit>
+        <Filename Value="utils\uoverlayutil.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UOverlayUtil"/>
+      </Unit>
+      <Unit>
+        <Filename Value="controllers\umessagecontroller.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UMessageController"/>
+      </Unit>
+      <Unit>
+        <Filename Value="views\umessageview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="MessageView"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <UnitName Value="UMessageView"/>
+      </Unit>
+      <Unit>
+        <Filename Value="repositorys\uenterpriserepository.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UEnterpriseRepository"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\unfemanifestrules.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UNFeManifestRules"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\ufiscalrules.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UFiscalRules"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\usecuresettings.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="USecureSettings"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\unfemanifestservice.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UNFeManifestService"/>
+      </Unit>
+      <Unit>
+        <Filename Value="models\unfemanifestmodel.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UNFeManifestModel"/>
+      </Unit>
+      <Unit>
+        <Filename Value="sql\nfemanifest\usqlnfemanifestutil.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="USQLNFeManifestUtil"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\uenterpriserules.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UEnterpriseRules"/>
+      </Unit>
+      <Unit>
+        <Filename Value="services\ucertificateservice.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UCertificateService"/>
+      </Unit>
+      <Unit>
+        <Filename Value="sql\enterprise\usqlenterpriseutil.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="USQLEnterpriseUtil"/>
+      </Unit>
+      <Unit>
+        <Filename Value="views\uenterpriseview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="EnterpriseView"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <UnitName Value="UEnterpriseView"/>
+      </Unit>
+      <Unit>
+        <Filename Value="controllers\uenterprisecontroller.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UEnterpriseController"/>
+      </Unit>
+      <Unit>
+        <Filename Value="views\uenterpriseeditview.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="EnterpriseEditView"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+        <UnitName Value="UEnterpriseEditView"/>
+      </Unit>
+      <Unit>
+        <Filename Value="controllers\uenterpriseeditcontroller.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UEnterpriseEditController"/>
+      </Unit>
+    </Units>
+  </ProjectOptions>
+  <CompilerOptions>
+    <Version Value="11"/>
+    <PathDelim Value="\"/>
+    <Target>
+      <Filename Value="../bin/ManifestoNFe"/>
+    </Target>
+    <SearchPaths>
+      <IncludeFiles Value="$(ProjOutDir)"/>
+      <OtherUnitFiles Value="views;controllers;utils;mappers;services;interfaces;factorys;models;repositorys;sql\nfemanifest;sql\enterprise"/>
+      <UnitOutputDirectory Value="..\lib\$(TargetCPU)-$(TargetOS)"/>
+    </SearchPaths>
+    <Linking>
+      <Debugging>
+        <DebugInfoType Value="dsDwarf2"/>
+      </Debugging>
+      <Options>
+        <Win32>
+          <GraphicApplication Value="True"/>
+        </Win32>
+      </Options>
+    </Linking>
+  </CompilerOptions>
+  <Debugging>
+    <Exceptions>
+      <Item>
+        <Name Value="EAbort"/>
+      </Item>
+      <Item>
+        <Name Value="ECodetoolError"/>
+      </Item>
+      <Item>
+        <Name Value="EFOpenError"/>
+      </Item>
+      <Item>
+        <Name Value="EACBrDFeException"/>
+      </Item>
+      <Item>
+        <Name Value="Exception"/>
+      </Item>
+    </Exceptions>
+  </Debugging>
+</CONFIG>
