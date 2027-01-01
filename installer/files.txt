@@ -1,6 +1,6 @@
-# Arquivos que entram no instalador: um por linha, a partir da raiz do projeto.
-# So entra o que esta escrito aqui. O executavel e a biblioteca do Firebird sao
-# acrescentados por preparar.ps1.
+# Files that go into the installer: one per line, from the project root.
+# Only what is written here goes in. The executable and the Firebird library are
+# added by prepare.ps1.
 bin/libcrypto-1_1.dll
 bin/libeay32.dll
 bin/libexslt.dll

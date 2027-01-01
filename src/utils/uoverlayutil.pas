@@ -8,7 +8,7 @@ uses
   Forms, UOverlayView, UOverlayController;
 
 type
-  { TOverlayManager }
+  { TOverlayUtil }
 
   TOverlayUtil = class
   private
@@ -21,13 +21,13 @@ type
 
 implementation
 
-{ TOverlayManager }
+{ TOverlayUtil }
 
 constructor TOverlayUtil.Create(ATarget: TForm);
 begin
   inherited Create;
 
-  FOverlayView:=TOverlayView.Create(nil);
+  FOverlayView:=TOverlayView.Create(Nil);
   FOverlayController:=TOverlayController.Create(FOverlayView, ATarget);
 end;
 

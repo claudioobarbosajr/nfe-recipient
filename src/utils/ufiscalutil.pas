@@ -1,4 +1,4 @@
-unit UFiscalRules;
+unit UFiscalUtil;
 
 {$mode ObjFPC}{$H+}
 
@@ -45,57 +45,72 @@ type
     SameFile: Boolean;
   end;
 
-function IsValidUF(const AUF: String): Boolean;
+  { TFiscalUtil }
 
-function ParseFiscalConfig(const AValues: TFiscalValues): TFiscalConfig;
+  TFiscalUtil = class
+  private
+    class function DisabledConfig(const AProblem: String): TFiscalConfig;
+  public
+    class function IsValidUF(const AUF: String): Boolean;
 
-function PlanSession(const AConfig: TFiscalConfig; const AProductionDB, AHomologationDB: String; const ACheck: TDatabaseCheck): TFiscalSession;
+    class function ParseFiscalConfig(const AValues: TFiscalValues): TFiscalConfig;
 
-function QueryProblem(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+    class function PlanSession(const AConfig: TFiscalConfig; const AProductionDB, AHomologationDB: String; const ACheck: TDatabaseCheck): TFiscalSession;
 
-function EnvironmentName(AEnvironment: TFiscalEnvironment): String;
-function EnvironmentStatus(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+    class function QueryProblem(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+
+    class function EnvironmentName(AEnvironment: TFiscalEnvironment): String;
+    class function EnvironmentStatus(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+  end;
 
 implementation
 
-function DisabledConfig(const AProblem: String): TFiscalConfig;
+{ TFiscalUtil }
+
+class function TFiscalUtil.DisabledConfig(const AProblem: String): TFiscalConfig;
 begin
   Result:=Default(TFiscalConfig);
   Result.Environment:=feDisabled;
   Result.Problem:=AProblem;
 end;
 
-function IsValidUF(const AUF: String): Boolean;
+class function TFiscalUtil.IsValidUF(const AUF: String): Boolean;
 begin
   Result:=(Length(AUF) = 2) and
     (Pos('|' + AUF + '|', '|' + UF_LIST + '|') > 0);
 end;
 
-function ParseFiscalConfig(const AValues: TFiscalValues): TFiscalConfig;
+class function TFiscalUtil.ParseFiscalConfig(const AValues: TFiscalValues): TFiscalConfig;
 var
   Environment: TFiscalEnvironment;
 begin
   if not AValues.FileFound then
   begin
-    Exit(DisabledConfig('O arquivo fiscal.ini não foi encontrado.'));
+    Result:=DisabledConfig('O arquivo fiscal.ini não foi encontrado.');
+
+    Exit;
   end;
 
-  if not SameText(Trim(AValues.Enabled), 'SIM') then
+  if not SameText(Trim(AValues.Enabled), 'YES') then
   begin
-    Exit(DisabledConfig('A consulta à SEFAZ está desligada. Para ligar, use Menu, Consulta à SEFAZ.'));
+    Result:=DisabledConfig('A consulta à SEFAZ está desligada. Para ligar, use Menu, Consulta à SEFAZ.');
+
+    Exit;
   end;
 
-  if SameText(Trim(AValues.Environment), 'homologacao') then
+  if SameText(Trim(AValues.Environment), 'homologation') then
   begin
     Environment:=feHomologation;
   end
-  else if SameText(Trim(AValues.Environment), 'producao') then
+  else if SameText(Trim(AValues.Environment), 'production') then
   begin
     Environment:=feProduction;
   end
   else
   begin
-    Exit(DisabledConfig('Ambiente inválido no fiscal.ini. Use homologacao ou producao.'));
+    Result:=DisabledConfig('Environment inválido no fiscal.ini. Use homologation ou production.');
+
+    Exit;
   end;
 
   Result:=Default(TFiscalConfig);
@@ -110,7 +125,9 @@ begin
 
   if not IsValidUF(Result.UF) then
   begin
-    Exit(DisabledConfig('UF inválida no fiscal.ini.'));
+    Result:=DisabledConfig('UF inválida no fiscal.ini.');
+
+    Exit;
   end;
 
   if Trim(AValues.TimeoutMS) <> '' then
@@ -120,13 +137,15 @@ begin
 
   if (Result.TimeoutMS < 1000) or (Result.TimeoutMS > 300000) then
   begin
-    Exit(DisabledConfig('TimeoutMS inválido no fiscal.ini. Use de 1000 a 300000.'));
+    Result:=DisabledConfig('TimeoutMS inválido no fiscal.ini. Use de 1000 a 300000.');
+
+    Exit;
   end;
 
   Result.Environment:=Environment;
 end;
 
-function PlanSession(const AConfig: TFiscalConfig; const AProductionDB, AHomologationDB: String; const ACheck: TDatabaseCheck): TFiscalSession;
+class function TFiscalUtil.PlanSession(const AConfig: TFiscalConfig; const AProductionDB, AHomologationDB: String; const ACheck: TDatabaseCheck): TFiscalSession;
 begin
   Result:=Default(TFiscalSession);
   Result.Environment:=AConfig.Environment;
@@ -140,7 +159,7 @@ begin
 
   if Trim(AHomologationDB) = '' then
   begin
-    Result.Problem:='Falta DatabaseNameHomologacao no firebirdconnection.ini.';
+    Result.Problem:='Falta DatabaseNameHomologation no firebirdconnection.ini.';
   end
   else if not ACheck.HomologationFound then
   begin
@@ -160,16 +179,20 @@ begin
   end;
 end;
 
-function QueryProblem(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+class function TFiscalUtil.QueryProblem(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
 begin
   if ACurrent.Environment = feDisabled then
   begin
-    Exit(ACurrent.Problem);
+    Result:=ACurrent.Problem;
+
+    Exit;
   end;
 
   if ACurrent.Environment <> ASession.Environment then
   begin
-    Exit('O ambiente da consulta mudou. Feche e abra o programa.');
+    Result:='O ambiente da consulta mudou. Feche e abra o programa.';
+
+    Exit;
   end;
 
   Result:=ASession.Problem;
@@ -180,7 +203,7 @@ begin
   end;
 end;
 
-function EnvironmentName(AEnvironment: TFiscalEnvironment): String;
+class function TFiscalUtil.EnvironmentName(AEnvironment: TFiscalEnvironment): String;
 begin
   case AEnvironment of
     feHomologation: Result:='HOMOLOGAÇÃO';
@@ -190,7 +213,7 @@ begin
   end;
 end;
 
-function EnvironmentStatus(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+class function TFiscalUtil.EnvironmentStatus(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
 begin
   Result:=EnvironmentName(ACurrent.Environment);
 

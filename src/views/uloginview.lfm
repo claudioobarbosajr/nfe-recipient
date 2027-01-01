@@ -113,7 +113,7 @@ object LoginView: TLoginView
   object PasswordEdit: TEdit
     Left = 88
     Height = 28
-    Top = 146
+    Top = 130
     Width = 144
     Alignment = taCenter
     CharCase = ecUppercase
@@ -131,11 +131,27 @@ object LoginView: TLoginView
   object PasswordLabel: TLabel
     Left = 88
     Height = 15
-    Top = 124
+    Top = 108
     Width = 144
     Alignment = taCenter
     Anchors = []
     AutoSize = False
     Caption = 'Senha'
+  end
+  object LoginButton: TButton
+    Cursor = crHandPoint
+    Left = 88
+    Height = 33
+    Top = 170
+    Width = 144
+    Caption = 'Entrar'
+    Default = True
+    Font.CharSet = ANSI_CHARSET
+    Font.Height = -15
+    Font.Name = 'Segoe UI'
+    Font.Pitch = fpVariable
+    Font.Quality = fqDraft
+    ParentFont = False
+    TabOrder = 2
   end
 end

@@ -11,14 +11,20 @@ const
   INF_PATH = 'log'+PathDelim+'information'+PathDelim;
   ERR_PATH = 'log'+PathDelim+'error'+PathDelim;
   NFE_PATH = 'nfe'+PathDelim+'download'+PathDelim;
-  NFE_HOMOLOGATION_PATH = 'nfe'+PathDelim+'homologacao'+PathDelim;
-  CERTIFICATE_PATH = 'certificados'+PathDelim;
+  NFE_HOMOLOGATION_PATH = 'nfe'+PathDelim+'homologation'+PathDelim;
+  CERTIFICATE_PATH = 'certificates'+PathDelim;
+  BACKUP_PATH = 'backups'+PathDelim;
 
   CONNECTION_FILE = 'firebirdconnection.ini';
+  FISCAL_FILE = 'fiscal.ini';
+
+  DEFAULT_DATABASE = 'database.fdb';
+  HOMOLOGATION_KEY = 'DatabaseNameHomologation';
+  HOMOLOGATION_DATABASE = 'homologation.fdb';
 
 type
 
-  { TDirectoryService }
+  { TDirectoryUtil }
 
   TDirectoryUtil = class
   private
@@ -39,9 +45,9 @@ type
 implementation
 
 uses
-  WinDirs, USetupRules;
+  WinDirs, USetupUtil;
 
-{ TDirectoryService }
+{ TDirectoryUtil }
 
 class function TDirectoryUtil.EnsureDirectory(const APath: String): String;
 begin
@@ -64,7 +70,7 @@ end;
 class function TDirectoryUtil.GetDataPath: String;
 begin
   Result:=EnsureDirectory(
-    ChooseDataPath(
+    TSetupUtil.ChooseDataPath(
       GetAppPath,
       GetWindowsSpecialDir(CSIDL_COMMON_APPDATA, False),
       FileExists(GetAppPath+CONNECTION_FILE)
@@ -91,7 +97,9 @@ class function TDirectoryUtil.GetNFePath(AHomologation: Boolean): String;
 begin
   if AHomologation then
   begin
-    Exit(EnsureDirectory(GetDataPath+NFE_HOMOLOGATION_PATH));
+    Result:=EnsureDirectory(GetDataPath+NFE_HOMOLOGATION_PATH);
+
+    Exit;
   end;
 
   Result:=EnsureDirectory(GetDataPath+NFE_PATH);

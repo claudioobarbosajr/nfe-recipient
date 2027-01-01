@@ -5,7 +5,7 @@ unit UEnterpriseController;
 interface
 
 uses
-  Classes, SysUtils, UEnterpriseView, UEnterpriseModel, UIRepositoryProvider, UCertificateService, UFiscalRules, ULogService;
+  Classes, SysUtils, UEnterpriseView, UEnterpriseModel, UIRepositoryProvider, UCertificateService, UFiscalUtil, ULogService;
 
 type
 
@@ -41,172 +41,9 @@ type
 implementation
 
 uses
-  UEnterpriseEditView, UEnterpriseEditController, UEnterpriseRules, UMessageController, UViewUtil, UOverlayUtil;
+  UEnterpriseEditView, UEnterpriseEditController, UEnterpriseUtil, UMessageController, UViewUtil, UOverlayUtil;
 
 { TEnterpriseController }
-
-constructor TEnterpriseController.Create(AView: TEnterpriseView; ARepository: IRepositoryProvider; ALogger: ILogger; const AConfig: TFiscalConfig);
-begin
-  inherited Create;
-
-  FView:=AView;
-  FRepository:=ARepository;
-  FLogger:=ALogger;
-  FConfig:=AConfig;
-  FCertificate:=TCertificateService.Create;
-
-  FView.NewButton.OnClick:=@OnNewClick;
-  FView.EditButton.OnClick:=@OnEditClick;
-  FView.ActiveButton.OnClick:=@OnActiveClick;
-  FView.EnterpriseGrid.OnDblClick:=@OnEditClick;
-  FView.EnterpriseGrid.OnSelection:=@OnSelection;
-
-  TViewUtil.AddBorder(FView);
-
-  LoadGrid;
-end;
-
-destructor TEnterpriseController.Destroy;
-begin
-  FEnterprises.Free;
-
-  inherited Destroy;
-end;
-
-function TEnterpriseController.Selected: TEnterpriseModel;
-var
-  Index: Integer;
-begin
-  Result:=Nil;
-
-  Index:=FView.EnterpriseGrid.Row - 1;
-
-  if Assigned(FEnterprises) and (Index >= 0) and (Index < FEnterprises.Count) then
-  begin
-    Result:=FEnterprises[Index];
-  end;
-end;
-
-function TEnterpriseController.CertificateOf(AEnterprise: TEnterpriseModel; out AAlert: Boolean): String;
-var
-  Source: TCertificateSource;
-  Info: TCertificateInfo;
-begin
-  Source:=FCertificate.Locate(AEnterprise, FConfig);
-
-  if (Source.Kind = ckLegacy) and (FConfig.Environment = feDisabled) then
-  begin
-    AAlert:=False;
-
-    Exit('Definido no fiscal.ini.');
-  end;
-
-  Info:=FCertificate.ReadSource(Source);
-
-  AAlert:=CertificateState(Info, AEnterprise.CNPJ, Now) <> csValid;
-
-  Result:=CertificateText(Info, AEnterprise.CNPJ, Now);
-end;
-
-procedure TEnterpriseController.LoadGrid;
-var
-  Enterprise: TEnterpriseModel;
-  Alert: Boolean;
-  I, Row: Integer;
-begin
-  Row:=FView.EnterpriseGrid.Row;
-
-  FreeAndNil(FEnterprises);
-  FEnterprises:=FRepository.Enterprise.FindAll;
-
-  FView.AlertRows.Clear;
-  FView.EnterpriseGrid.RowCount:=FEnterprises.Count + 1;
-
-  for I:=0 to FEnterprises.Count-1 do
-  begin
-    Enterprise:=FEnterprises[I];
-
-    FView.EnterpriseGrid.Cells[0, I + 1]:=Enterprise.LegalName;
-    FView.EnterpriseGrid.Cells[1, I + 1]:=FormatCNPJ(Enterprise.CNPJ);
-    FView.EnterpriseGrid.Cells[2, I + 1]:=Enterprise.UF;
-    FView.EnterpriseGrid.Cells[CERTIFICATE_COLUMN, I + 1]:=CertificateOf(Enterprise, Alert);
-    FView.EnterpriseGrid.Cells[4, I + 1]:='Inativa';
-
-    if Enterprise.IsActive = 1 then
-    begin
-      FView.EnterpriseGrid.Cells[4, I + 1]:='Ativa';
-    end;
-
-    if Alert then
-    begin
-      FView.AlertRows.Add(IntToStr(I + 1));
-    end;
-  end;
-
-  if (Row >= 1) and (Row <= FEnterprises.Count) then
-  begin
-    FView.EnterpriseGrid.Row:=Row;
-  end;
-
-  FView.EnterpriseGrid.Invalidate;
-
-  UpdateButtons;
-end;
-
-procedure TEnterpriseController.UpdateButtons;
-begin
-  FView.EditButton.Enabled:=Assigned(Selected);
-  FView.ActiveButton.Enabled:=Assigned(Selected);
-  FView.ActiveButton.Caption:='Desativar';
-
-  if Assigned(Selected) and (Selected.IsActive <> 1) then
-  begin
-    FView.ActiveButton.Caption:='Ativar';
-  end;
-end;
-
-procedure TEnterpriseController.OnSelection(Sender: TObject; ACol, ARow: Integer);
-begin
-  UpdateButtons;
-end;
-
-procedure TEnterpriseController.Edit(AEnterprise: TEnterpriseModel);
-var
-  EditView: TEnterpriseEditView;
-  EditController: TEnterpriseEditController;
-  CertificateText: String;
-  Alert: Boolean;
-begin
-  CertificateText:='';
-
-  if Assigned(AEnterprise) then
-  begin
-    CertificateText:=CertificateOf(AEnterprise, Alert);
-
-    if CertificateText[Length(CertificateText)] <> '.' then
-    begin
-      CertificateText:=CertificateText + '.';
-    end;
-  end;
-
-  EditController:=Nil;
-  EditView:=TEnterpriseEditView.Create(Nil);
-  try
-    EditController:=TEnterpriseEditController.Create(EditView, FRepository, FCertificate, FLogger, AEnterprise, CertificateText);
-
-    with TOverlayUtil.Create(FView) do
-    try
-      EditView.ShowModal;
-    finally
-      Free;
-    end;
-  finally
-    EditController.Free;
-    EditView.Free;
-  end;
-
-  LoadGrid;
-end;
 
 procedure TEnterpriseController.OnNewClick(Sender: TObject);
 begin
@@ -257,6 +94,171 @@ begin
   end;
 
   LoadGrid;
+end;
+
+procedure TEnterpriseController.OnSelection(Sender: TObject; ACol, ARow: Integer);
+begin
+  UpdateButtons;
+end;
+
+function TEnterpriseController.Selected: TEnterpriseModel;
+var
+  Index: Integer;
+begin
+  Result:=Nil;
+
+  Index:=FView.EnterpriseGrid.Row - 1;
+
+  if Assigned(FEnterprises) and (Index >= 0) and (Index < FEnterprises.Count) then
+  begin
+    Result:=FEnterprises[Index];
+  end;
+end;
+
+function TEnterpriseController.CertificateOf(AEnterprise: TEnterpriseModel; out AAlert: Boolean): String;
+var
+  Source: TCertificateSource;
+  Info: TCertificateInfo;
+begin
+  Source:=FCertificate.Locate(AEnterprise, FConfig);
+
+  if (Source.Kind = ckLegacy) and (FConfig.Environment = feDisabled) then
+  begin
+    AAlert:=False;
+
+    Result:='Definido no fiscal.ini.';
+
+    Exit;
+  end;
+
+  Info:=FCertificate.ReadSource(Source);
+
+  AAlert:=TEnterpriseUtil.CertificateState(Info, AEnterprise.CNPJ, Now) <> csValid;
+
+  Result:=TEnterpriseUtil.CertificateText(Info, AEnterprise.CNPJ, Now);
+end;
+
+procedure TEnterpriseController.LoadGrid;
+var
+  Enterprise: TEnterpriseModel;
+  Alert: Boolean;
+  I, Row: Integer;
+begin
+  Row:=FView.EnterpriseGrid.Row;
+
+  FreeAndNil(FEnterprises);
+  FEnterprises:=FRepository.Enterprise.FindAll;
+
+  FView.AlertRows.Clear;
+  FView.EnterpriseGrid.RowCount:=FEnterprises.Count + 1;
+
+  for I:=0 to FEnterprises.Count-1 do
+  begin
+    Enterprise:=FEnterprises[I];
+
+    FView.EnterpriseGrid.Cells[0, I + 1]:=Enterprise.LegalName;
+    FView.EnterpriseGrid.Cells[1, I + 1]:=TEnterpriseUtil.FormatCNPJ(Enterprise.CNPJ);
+    FView.EnterpriseGrid.Cells[2, I + 1]:=Enterprise.UF;
+    FView.EnterpriseGrid.Cells[CERTIFICATE_COLUMN, I + 1]:=CertificateOf(Enterprise, Alert);
+    FView.EnterpriseGrid.Cells[4, I + 1]:='Inativa';
+
+    if Enterprise.IsActive = 1 then
+    begin
+      FView.EnterpriseGrid.Cells[4, I + 1]:='Ativa';
+    end;
+
+    if Alert then
+    begin
+      FView.AlertRows.Add(IntToStr(I + 1));
+    end;
+  end;
+
+  if (Row >= 1) and (Row <= FEnterprises.Count) then
+  begin
+    FView.EnterpriseGrid.Row:=Row;
+  end;
+
+  FView.EnterpriseGrid.Invalidate;
+
+  UpdateButtons;
+end;
+
+procedure TEnterpriseController.UpdateButtons;
+begin
+  FView.EditButton.Enabled:=Assigned(Selected);
+  FView.ActiveButton.Enabled:=Assigned(Selected);
+  FView.ActiveButton.Caption:='Desativar';
+
+  if Assigned(Selected) and (Selected.IsActive <> 1) then
+  begin
+    FView.ActiveButton.Caption:='Ativar';
+  end;
+end;
+
+procedure TEnterpriseController.Edit(AEnterprise: TEnterpriseModel);
+var
+  EditView: TEnterpriseEditView;
+  EditController: TEnterpriseEditController;
+  CertificateText: String;
+  Alert: Boolean;
+begin
+  CertificateText:='';
+
+  if Assigned(AEnterprise) then
+  begin
+    CertificateText:=CertificateOf(AEnterprise, Alert);
+
+    if CertificateText[Length(CertificateText)] <> '.' then
+    begin
+      CertificateText:=CertificateText + '.';
+    end;
+  end;
+
+  EditController:=Nil;
+  EditView:=TEnterpriseEditView.Create(Nil);
+  try
+    EditController:=TEnterpriseEditController.Create(EditView, FRepository, FCertificate, FLogger, AEnterprise, CertificateText);
+
+    with TOverlayUtil.Create(FView) do
+    try
+      EditView.ShowModal;
+    finally
+      Free;
+    end;
+  finally
+    EditController.Free;
+    EditView.Free;
+  end;
+
+  LoadGrid;
+end;
+
+constructor TEnterpriseController.Create(AView: TEnterpriseView; ARepository: IRepositoryProvider; ALogger: ILogger; const AConfig: TFiscalConfig);
+begin
+  inherited Create;
+
+  FView:=AView;
+  FRepository:=ARepository;
+  FLogger:=ALogger;
+  FConfig:=AConfig;
+  FCertificate:=TCertificateService.Create;
+
+  FView.NewButton.OnClick:=@OnNewClick;
+  FView.EditButton.OnClick:=@OnEditClick;
+  FView.ActiveButton.OnClick:=@OnActiveClick;
+  FView.EnterpriseGrid.OnDblClick:=@OnEditClick;
+  FView.EnterpriseGrid.OnSelection:=@OnSelection;
+
+  TViewUtil.AddBorder(FView);
+
+  LoadGrid;
+end;
+
+destructor TEnterpriseController.Destroy;
+begin
+  FEnterprises.Free;
+
+  inherited Destroy;
 end;
 
 end.

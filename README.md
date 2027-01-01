@@ -1,4 +1,4 @@
-# NFe Recipient
+# NFeRecipient
 
 Programa para Windows que consulta na SEFAZ as notas fiscais eletrônicas (NF-e) emitidas contra o CNPJ da empresa, registra a Ciência da Operação e guarda os XMLs. Na tela, ele se chama **Manifesto NFe**.
 
@@ -10,7 +10,7 @@ Feito em Lazarus/Free Pascal, com os componentes do [Projeto ACBr](https://proje
 - Registra a Ciência da Operação e mostra o motivo quando a SEFAZ recusa.
 - Guarda o XML original e avisa quando uma nota foi cancelada.
 - Separa produção e homologação, cada uma com o seu banco.
-- Protege as senhas com o recurso do próprio Windows, para o usuário que as digitou.
+- Protege as senhas com o recurso do próprio Windows, para uso só naquele computador.
 
 > **Atenção:** com a consulta ligada em Produção, cada consulta registra a Ciência da Operação em nome da empresa, com valor fiscal. A consulta começa desligada. Use primeiro a homologação.
 
@@ -21,21 +21,21 @@ Você precisa de:
 - Lazarus com o Free Pascal 3.2.2, para Windows de 32 bits
 - Pacote `ACBr_NFe`, do ACBr
 
-Abra `src/cbmanifestonfe.lpi` no Lazarus e compile. O executável sai em `bin`. Pela linha de comando, execute dentro da pasta `src`:
+Abra `src/nferecipient.lpi` no Lazarus e compile. O executável sai em `bin`. Pela linha de comando, execute dentro da pasta `src`:
 
 ```
-lazbuild --build-all cbmanifestonfe.lpi
+lazbuild --build-all nferecipient.lpi
 ```
 
 ## Documentação
 
-- [Instalação e uso](instalador/LEIA-ME.md)
-- [Cadastro de empresas](docs/cadastro-empresas.md)
+- [Instalação e uso](installer/README.md)
+- [Cadastro de empresas](docs/enterprise-registration.md)
 
 ## Testes
 
 - `tests/manifesttests.lpr`: regras do programa, sem banco e sem rede.
-- `tests/simulacao.ps1`: consulta completa com uma SEFAZ simulada, com empresas e certificados fictícios. Precisa do Firebird.
+- `tests/simulation.ps1`: consulta completa com uma SEFAZ simulada, com empresas e certificados fictícios. Precisa do Firebird.
 
 ## Licença
 

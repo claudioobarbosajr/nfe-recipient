@@ -22,7 +22,6 @@ type
     MenuPanel: TPanel;
     NFeBufDatasetEVENT_STATUS: TStringField;
     NFeBufDatasetSITUATION: TStringField;
-    NFeBufDatasetFULL_XML: TBlobField;
     NFeBufDatasetID: TLongintField;
     NFeBufDatasetISSUER: TStringField;
     NFeBufDatasetISSUE_DATE: TDateTimeField;
@@ -35,8 +34,8 @@ type
     NFeManifestLabel: TLabel;
     LeftPanel: TPanel;
     NFeDBGrid: TDBGrid;
-    QuickAcessPanel: TPanel;
-    RefeshLabe: TLabel;
+    QuickAccessPanel: TPanel;
+    RefreshLabel: TLabel;
     DownloadLabel: TLabel;
     RefreshImage: TImage;
     DownloadImage: TImage;
@@ -88,7 +87,7 @@ type
     procedure MenuLabelClick(Sender: TObject);
     procedure DownloadImageClick(Sender: TObject);
     procedure DownloadLabelClick(Sender: TObject);
-    procedure RefeshLabeClick(Sender: TObject);
+    procedure RefreshLabelClick(Sender: TObject);
     procedure RefreshImageClick(Sender: TObject);
   private
     FOnMenuClick: TNotifyEvent;
@@ -153,7 +152,7 @@ begin
   end;
 end;
 
-procedure TMainView.RefeshLabeClick(Sender: TObject);
+procedure TMainView.RefreshLabelClick(Sender: TObject);
 begin
   if Assigned(OnRefreshClick) then
   begin

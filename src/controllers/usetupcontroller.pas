@@ -5,7 +5,7 @@ unit USetupController;
 interface
 
 uses
-  Classes, SysUtils, USetupView, USetupRules, USetupService, ULogService;
+  Classes, SysUtils, USetupView, USetupUtil, USetupService, ULogService;
 
 type
 
@@ -35,12 +35,10 @@ type
     function ConfirmNewDatabase: Boolean;
     function TrySave: Boolean;
 
-    class function Configure(AService: ISetupService; ALogger: ILogger; const AState: TSetupState): Boolean;
-
   public
-    constructor Create(AView: TSetupView; AService: ISetupService; ALogger: ILogger; const AState: TSetupState);
+    constructor Create(AView: TSetupView; AService: ISetupService; ALogger: ILogger);
 
-    class function Run(AService: ISetupService; ALogger: ILogger): Boolean;
+    function Run: Boolean;
 
   end;
 
@@ -51,81 +49,85 @@ uses
 
 const
   DEFAULT_HOST = 'localhost';
-  DEFAULT_DATABASE = 'database.fdb';
 
 { TSetupController }
 
-class function TSetupController.Configure(AService: ISetupService; ALogger: ILogger; const AState: TSetupState): Boolean;
-var
-  View: TSetupView;
-  Controller: TSetupController;
+procedure TSetupController.OnChooseClick(Sender: TObject);
 begin
-  View:=TSetupView.Create(Nil);
-  Controller:=TSetupController.Create(View, AService, ALogger, AState);
-  try
-    Result:=View.ShowModal = mrOK;
-  finally
-    Controller.Free;
-    View.Free;
+  if FView.OpenDialog.Execute then
+  begin
+    FView.DatabaseEdit.Text:=FView.OpenDialog.FileName;
   end;
 end;
 
-class function TSetupController.Run(AService: ISetupService; ALogger: ILogger): Boolean;
+procedure TSetupController.OnTestClick(Sender: TObject);
 var
-  State: TSetupState;
-  Backup: String;
+  Access: TDatabaseAccess;
+  Problem: String;
 begin
-  State:=AService.Inspect;
+  Access:=TypedAccess;
+  Problem:=TSetupUtil.AccessProblem(Access);
 
-  Result:=CanStart(State);
-
-  if not Result then
+  if Problem = '' then
   begin
-    Result:=Configure(AService, ALogger, State);
+    Screen.Cursor:=crHourGlass;
+    try
+      Problem:=TSetupUtil.ReportText(FService.CheckDatabase(Access));
+    finally
+      Screen.Cursor:=crDefault;
+    end;
   end;
 
-  if not Result then
+  ShowProblem(Problem);
+end;
+
+procedure TSetupController.OnSaveClick(Sender: TObject);
+var
+  State: TSetupState;
+begin
+  try
+    if not TrySave then
+    begin
+      Exit;
+    end;
+
+    State:=FService.Inspect;
+  except
+    on E:Exception do
+    begin
+      FLogger.Save(tlError, 'Configuração não gravada. ' + E.Message);
+
+      ShowProblem('A configuração não foi gravada. ' + E.Message);
+
+      Exit;
+    end;
+  end;
+
+  if not TSetupUtil.CanStart(State) then
   begin
+    ShowProblem(TSetupUtil.SetupReason(State));
+
     Exit;
   end;
 
-  Backup:=AService.UpdateDatabase(AService.SessionAccess);
+  FLogger.Save(tlInformation, 'Configuração gravada.');
 
-  if Backup <> '' then
-  begin
-    ALogger.Save(tlInformation, 'Banco atualizado. Cópia de antes: ' + Backup);
-  end;
-end;
-
-constructor TSetupController.Create(AView: TSetupView; AService: ISetupService; ALogger: ILogger; const AState: TSetupState);
-begin
-  inherited Create;
-
-  FView:=AView;
-  FService:=AService;
-  FLogger:=ALogger;
-  FState:=AState;
-  FHasEngine:=TDirectoryUtil.HasEmbeddedFirebird;
-
-  TViewUtil.AddBorder(FView);
-
-  ShowState;
-
-  FView.ChooseButton.OnClick:=@OnChooseClick;
-  FView.TestButton.OnClick:=@OnTestClick;
-  FView.SaveButton.OnClick:=@OnSaveClick;
-  FView.ServerCheckBox.OnChange:=@OnServerChange;
-end;
-
-function TSetupController.IsEmbedded: Boolean;
-begin
-  Result:=FHasEngine and not FView.ServerCheckBox.Checked;
+  FView.CurrentEdit.Text:='';
+  FView.LoginEdit.Text:='';
+  FView.ConfirmEdit.Text:='';
+  FView.PasswordEdit.Text:='';
+  FView.ModalResult:=mrOK;
 end;
 
 procedure TSetupController.OnServerChange(Sender: TObject);
 begin
   ShowProblem('');
   ShowFields;
+end;
+
+function TSetupController.IsEmbedded: Boolean;
+begin
+  Result:=FHasEngine and not FView.ServerCheckBox.Checked;
 end;
 
 procedure TSetupController.ShowState;
@@ -149,7 +151,7 @@ begin
 
   FView.HostEdit.Text:=Access.HostName;
   FView.DatabaseEdit.Text:=Access.DatabaseName;
-  FView.ReasonLabel.Caption:=SetupReason(FState);
+  FView.ReasonLabel.Caption:=TSetupUtil.SetupReason(FState);
   FView.EmbeddedLabel.Caption:='Os dados ficam neste computador, em ' + TDirectoryUtil.GetDataPath;
 
   ShowFields;
@@ -159,7 +161,7 @@ procedure TSetupController.ShowFields;
 var
   NeedsCurrent, Server: Boolean;
 begin
-  NeedsCurrent:=NeedsCurrentPassword(FState, IsEmbedded);
+  NeedsCurrent:=TSetupUtil.NeedsCurrentPassword(FState, IsEmbedded);
   Server:=not IsEmbedded;
 
   FView.EmbeddedLabel.Visible:=not Server;
@@ -210,40 +212,11 @@ begin
   Result.Password:=FView.PasswordEdit.Text;
 end;
 
-procedure TSetupController.OnChooseClick(Sender: TObject);
-begin
-  if FView.OpenDialog.Execute then
-  begin
-    FView.DatabaseEdit.Text:=FView.OpenDialog.FileName;
-  end;
-end;
-
-procedure TSetupController.OnTestClick(Sender: TObject);
-var
-  Access: TDatabaseAccess;
-  Problem: String;
-begin
-  Access:=TypedAccess;
-  Problem:=AccessProblem(Access);
-
-  if Problem = '' then
-  begin
-    Screen.Cursor:=crHourGlass;
-    try
-      Problem:=ReportText(FService.CheckDatabase(Access));
-    finally
-      Screen.Cursor:=crDefault;
-    end;
-  end;
-
-  ShowProblem(Problem);
-end;
-
 function TSetupController.LoginProblem: String;
 begin
   Result:='';
 
-  if NeedsCurrentPassword(FState, IsEmbedded) then
+  if TSetupUtil.NeedsCurrentPassword(FState, IsEmbedded) then
   begin
     if not FService.IsLoginPassword(FView.CurrentEdit.Text) then
     begin
@@ -253,7 +226,7 @@ begin
     Exit;
   end;
 
-  Result:=NewPasswordProblem(FView.LoginEdit.Text, FView.ConfirmEdit.Text);
+  Result:=TSetupUtil.NewPasswordProblem(FView.LoginEdit.Text, FView.ConfirmEdit.Text);
 end;
 
 function TSetupController.EmbeddedAccessProblem(const AReport: TDatabaseReport): String;
@@ -264,7 +237,7 @@ begin
   State.HasAccessKey:=AReport.HasAccessKey;
   State.HasData:=(AReport.Enterprises > 0) or (AReport.Notes > 0);
 
-  Result:=EmbeddedProblem(State);
+  Result:=TSetupUtil.EmbeddedProblem(State);
 
   if (Result = '') and AReport.HasAccessKey and not FState.HasAccessKey then
   begin
@@ -299,13 +272,13 @@ begin
 
   if Problem = '' then
   begin
-    Problem:=AccessProblem(Access);
+    Problem:=TSetupUtil.AccessProblem(Access);
   end;
 
   if Problem = '' then
   begin
     Report:=FService.CheckDatabase(Access);
-    Problem:=ReportProblem(Report);
+    Problem:=TSetupUtil.ReportProblem(Report);
 
     if (Problem = '') and Access.Embedded then
     begin
@@ -331,7 +304,7 @@ begin
 
     FLogger.Save(tlInformation, 'Banco de dados criado.');
 
-    Problem:=ReportProblem(FService.CheckDatabase(Access));
+    Problem:=TSetupUtil.ReportProblem(FService.CheckDatabase(Access));
 
     if Problem <> '' then
     begin
@@ -341,7 +314,7 @@ begin
     end;
   end;
 
-  if NeedsCurrentPassword(FState, IsEmbedded) then
+  if TSetupUtil.NeedsCurrentPassword(FState, IsEmbedded) then
   begin
     FService.Save(Access, FView.CurrentEdit.Text);
   end
@@ -353,42 +326,50 @@ begin
   Result:=True;
 end;
 
-procedure TSetupController.OnSaveClick(Sender: TObject);
-var
-  State: TSetupState;
+constructor TSetupController.Create(AView: TSetupView; AService: ISetupService; ALogger: ILogger);
 begin
-  try
-    if not TrySave then
-    begin
-      Exit;
-    end;
+  inherited Create;
 
-    State:=FService.Inspect;
-  except
-    on E:Exception do
-    begin
-      FLogger.Save(tlError, 'Configuração não gravada. ' + E.Message);
+  FView:=AView;
+  FService:=AService;
+  FLogger:=ALogger;
+  FHasEngine:=TDirectoryUtil.HasEmbeddedFirebird;
 
-      ShowProblem('A configuração não foi gravada. ' + E.Message);
+  TViewUtil.AddBorder(FView);
 
-      Exit;
-    end;
+  FView.ChooseButton.OnClick:=@OnChooseClick;
+  FView.TestButton.OnClick:=@OnTestClick;
+  FView.SaveButton.OnClick:=@OnSaveClick;
+end;
+
+function TSetupController.Run: Boolean;
+var
+  Backup: String;
+begin
+  FState:=FService.Inspect;
+
+  Result:=TSetupUtil.CanStart(FState);
+
+  if not Result then
+  begin
+    ShowState;
+
+    FView.ServerCheckBox.OnChange:=@OnServerChange;
+
+    Result:=FView.ShowModal = mrOK;
   end;
 
-  if not CanStart(State) then
+  if not Result then
   begin
-    ShowProblem(SetupReason(State));
-
     Exit;
   end;
 
-  FLogger.Save(tlInformation, 'Configuração gravada.');
+  Backup:=FService.UpdateDatabase(FService.SessionAccess);
 
-  FView.CurrentEdit.Text:='';
-  FView.LoginEdit.Text:='';
-  FView.ConfirmEdit.Text:='';
-  FView.PasswordEdit.Text:='';
-  FView.ModalResult:=mrOK;
+  if Backup <> '' then
+  begin
+    FLogger.Save(tlInformation, 'Banco atualizado. Cópia de antes: ' + Backup);
+  end;
 end;
 
 end.

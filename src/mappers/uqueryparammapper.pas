@@ -31,10 +31,10 @@ begin
   Result:=GetPropList(
     AModel.ClassInfo,
     tkProperties,
-    nil
+    Nil
   );
 
-  APropList:=nil;
+  APropList:=Nil;
 
   if Result > 0 then
   begin
@@ -60,7 +60,7 @@ var
 
   FieldName: String;
 begin
-  PropList:=nil;
+  PropList:=Nil;
 
   PropCount:=GetProperties(
     AModel,
@@ -100,7 +100,7 @@ var
 
   FieldName: String;
 begin
-  PropList:=nil;
+  PropList:=Nil;
 
   PropCount:=GetProperties(
     AModel,
@@ -136,11 +136,6 @@ begin
       FreeMem(PropList);
     end;
   end;
-
-  PropCount:=GetProperties(
-    AModel,
-    PropList
-  );
 end;
 
 end.

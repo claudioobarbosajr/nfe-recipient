@@ -1,4 +1,4 @@
-# Certificados, credenciais e bancos
+# Certificates, credentials and databases
 *.pfx
 *.p12
 *.pem
@@ -6,16 +6,20 @@
 *.dpapi
 *.fdb
 
-# Configuracao de cada computador
+# Settings of each computer
 bin/*.ini
 
-# Dados gerados pelo programa
+# Data created by the program
 bin/log/
 bin/nfe/
+bin/certificates/
+bin/backups/
+
+# The same data before version 4 of the database
 bin/certificados/
 bin/copias/
 
-# Compilacao e sessao do Lazarus
+# Lazarus build and session
 lib/
 tests/*.res
 *.exe

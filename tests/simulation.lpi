@@ -5,12 +5,13 @@
     <PathDelim Value="\"/>
     <General>
       <SessionStorage Value="InProjectDir"/>
-      <Title Value="Simulação da SEFAZ"/>
+      <Title Value="SEFAZ simulation"/>
       <ResourceType Value="res"/>
-      <Resources Count="3">
-        <Resource_0 FileName="..\sql\banco-inicial.sql" Type="RCDATA" ResourceName="BANCO_INICIAL"/>
-        <Resource_1 FileName="..\sql\atualizar-banco.sql" Type="RCDATA" ResourceName="BANCO_ATUALIZACAO"/>
-        <Resource_2 FileName="banco-versao-2.sql" Type="RCDATA" ResourceName="BANCO_VERSAO_2"/>
+      <Resources Count="4">
+        <Resource_0 FileName="..\sql\initial-database.sql" Type="RCDATA" ResourceName="INITIAL_DATABASE"/>
+        <Resource_1 FileName="..\sql\update-database.sql" Type="RCDATA" ResourceName="UPDATE_DATABASE"/>
+        <Resource_2 FileName="database-version-2.sql" Type="RCDATA" ResourceName="DATABASE_VERSION_2"/>
+        <Resource_3 FileName="database-version-3.sql" Type="RCDATA" ResourceName="DATABASE_VERSION_3"/>
       </Resources>
     </General>
     <BuildModes>
@@ -39,7 +40,7 @@
     </RequiredPackages>
     <Units>
       <Unit>
-        <Filename Value="simulacao.lpr"/>
+        <Filename Value="simulation.lpr"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
@@ -52,18 +53,23 @@
         <IsPartOfProject Value="True"/>
         <UnitName Value="UNFeManifestFlowTest"/>
       </Unit>
+      <Unit>
+        <Filename Value="udataupgradetest.pas"/>
+        <IsPartOfProject Value="True"/>
+        <UnitName Value="UDataUpgradeTest"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
     <Version Value="11"/>
     <PathDelim Value="\"/>
     <Target>
-      <Filename Value="../lib/simulacao/simulacao"/>
+      <Filename Value="../lib/simulation/simulation"/>
     </Target>
     <SearchPaths>
       <IncludeFiles Value="$(ProjOutDir)"/>
       <OtherUnitFiles Value="..\src\utils;..\src\mappers;..\src\services;..\src\interfaces;..\src\factorys;..\src\models;..\src\repositorys;..\src\sql\nfemanifest;..\src\sql\enterprise"/>
-      <UnitOutputDirectory Value="..\lib\simulacao\units"/>
+      <UnitOutputDirectory Value="..\lib\simulation\units"/>
     </SearchPaths>
     <Linking>
       <Debugging>

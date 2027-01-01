@@ -2,17 +2,17 @@ program manifesttests;
 
 {$mode ObjFPC}{$H+}
 
-// Compilar: fpc -Fu..\src\services -Fu..\src\utils manifesttests.lpr
-// Executar: manifesttests --all --format=plain
+// Build: fpc -Fu..\src\services -Fu..\src\utils manifesttests.lpr
+// Run: manifesttests --all --format=plain
 
 uses
-  Classes, consoletestrunner, UNFeManifestRulesTest, UFiscalRulesTest, UEnterpriseRulesTest, USetupRulesTest, UQueryModeRulesTest;
+  Classes, consoletestrunner, UNFeManifestUtilTest, UFiscalUtilTest, UEnterpriseUtilTest, USetupUtilTest, UQueryModeUtilTest, UDataUpgradeUtilTest;
 
 var
   Application: TTestRunner;
 
 begin
-  Application:=TTestRunner.Create(nil);
+  Application:=TTestRunner.Create(Nil);
   Application.Initialize;
   Application.Run;
   Application.Free;

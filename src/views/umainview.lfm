@@ -356,7 +356,7 @@ object MainView: TMainView
       ParentBackground = False
       ParentColor = False
       TabOrder = 0
-      object QuickAcessPanel: TPanel
+      object QuickAccessPanel: TPanel
         Left = 200
         Height = 91
         Top = 9
@@ -392,7 +392,7 @@ object MainView: TMainView
           }
           OnClick = RefreshImageClick
         end
-        object RefeshLabe: TLabel
+        object RefreshLabel: TLabel
           Cursor = crHandPoint
           Left = 12
           Height = 15
@@ -406,7 +406,7 @@ object MainView: TMainView
           Font.Pitch = fpVariable
           Font.Quality = fqDraft
           ParentFont = False
-          OnClick = RefeshLabeClick
+          OnClick = RefreshLabelClick
         end
         object DownloadImage: TImage
           Cursor = crHandPoint
@@ -605,7 +605,7 @@ object MainView: TMainView
         item
           ReadOnly = True
           Title.Alignment = taCenter
-          Title.Caption = 'Razão Social/Nome Fantásia Emissor'
+          Title.Caption = 'Razão Social/Nome Fantasia Emissor'
           Width = 15
           FieldName = 'ISSUER'
         end      
@@ -725,19 +725,10 @@ object MainView: TMainView
       Required = False
       Size = 44
     end
-    object NFeBufDatasetFULL_XML: TBlobField
-      FieldKind = fkData
-      FieldName = 'FULL_XML'
-      Index = 5
-      LookupCache = False
-      ProviderFlags = [pfInUpdate, pfInWhere]
-      ReadOnly = False
-      Required = False
-    end
     object NFeBufDatasetEVENT_STATUS: TStringField
       FieldKind = fkData
       FieldName = 'EVENT_STATUS'
-      Index = 6
+      Index = 5
       LookupCache = False
       ProviderFlags = [pfInUpdate, pfInWhere]
       ReadOnly = False
@@ -747,7 +738,7 @@ object MainView: TMainView
     object NFeBufDatasetSITUATION: TStringField
       FieldKind = fkData
       FieldName = 'SITUATION'
-      Index = 7
+      Index = 6
       LookupCache = False
       ProviderFlags = [pfInUpdate, pfInWhere]
       ReadOnly = False

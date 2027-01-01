@@ -17,6 +17,7 @@ type
     procedure StartTransaction;
     procedure Commit;
     procedure Rollback;
+    procedure FinishRead;
 
     function Transaction: TSQLTransaction;
 
@@ -28,6 +29,7 @@ type
   private
     FTransaction: TSQLTransaction;
     FConnection : IFirebirdConnectionService;
+    FIsStarted: Boolean;
 
   public
     constructor Create(AConnection: IFirebirdConnectionService);
@@ -36,6 +38,7 @@ type
     procedure StartTransaction;
     procedure Commit;
     procedure Rollback;
+    procedure FinishRead;
 
     function Transaction: TSQLTransaction;
 
@@ -50,7 +53,7 @@ begin
   inherited Create;
 
   FConnection:=AConnection;
-  FTransaction:=TSQLTransaction.Create(nil);
+  FTransaction:=TSQLTransaction.Create(Nil);
 
   FTransaction.DataBase:=FConnection.Connection;
 
@@ -68,22 +71,36 @@ end;
 
 procedure TFirebirdTransactionService.StartTransaction;
 begin
-  if FTransaction.Active then
+  if not FTransaction.Active then
   begin
-    Exit;
+    FTransaction.StartTransaction;
   end;
 
-  FTransaction.StartTransaction;
+  FIsStarted:=True;
 end;
 
 procedure TFirebirdTransactionService.Commit;
 begin
   FTransaction.Commit;
+
+  FIsStarted:=False;
 end;
 
 procedure TFirebirdTransactionService.Rollback;
 begin
+  FIsStarted:=False;
+
   FTransaction.Rollback;
+end;
+
+procedure TFirebirdTransactionService.FinishRead;
+begin
+  if FIsStarted or not FTransaction.Active then
+  begin
+    Exit;
+  end;
+
+  FTransaction.Commit;
 end;
 
 function TFirebirdTransactionService.Transaction: TSQLTransaction;

@@ -26,7 +26,7 @@ type
 
 implementation
 
-{ TMetadataUtil }
+{ TClassMetadataUtil }
 
 class function TClassMetadataUtil.GetTableName(AClass: TPersistentClass): String;
 var
@@ -35,30 +35,30 @@ var
   PreviousChar: Char;
   I: Integer;
 begin
-  Result := '';
+  Result:='';
 
-  TableName := StringReplace(
+  TableName:=StringReplace(
     Copy(AClass.ClassName, 2, MaxInt),
     'Model',
     '',
     []
   );
 
-  for I := 1 to Length(TableName) do
+  for I:=1 to Length(TableName) do
   begin
-    CurrentChar := TableName[I];
+    CurrentChar:=TableName[I];
 
     if I > 1 then
     begin
-      PreviousChar := TableName[I - 1];
+      PreviousChar:=TableName[I - 1];
 
       if (CurrentChar in ['A'..'Z']) and not (PreviousChar in ['A'..'Z']) then
       begin
-        Result := Result + '_';
+        Result:=Result + '_';
       end;
     end;
 
-    Result := Result + UpCase(CurrentChar);
+    Result:=Result + UpCase(CurrentChar);
   end;
 end;
 
@@ -67,7 +67,7 @@ begin
   Result:=GetPropList(
     AClass.ClassInfo,
     tkProperties,
-    nil
+    Nil
   );
 
   GetMem(

@@ -5,7 +5,7 @@ unit UViewUtil;
 interface
 
 uses
-  Classes, SysUtils, Forms;
+  Windows, MultiMon, Classes, SysUtils, Forms;
 
 type
 
@@ -13,6 +13,10 @@ type
 
   TViewUtil = class
   private
+    class function WorkAreaOf(AMonitor: HMONITOR; out ARect: TRect): Boolean;
+    class procedure FitWorkArea(AWindow: HWND; var APos: TWindowPos);
+    class function WorkAreaProc(AWindow: HWND; AMessage: UINT; AWParam: WPARAM; ALParam: LPARAM; AIdSubclass: UINT_PTR; ARefData: DWORD_PTR): LRESULT; stdcall; static;
+
     class procedure DrawBorder(Sender: TObject);
   public
     class procedure AdjustScreen(AForm: TForm);
@@ -23,15 +27,17 @@ type
 implementation
 
 uses
-  Windows, MultiMon, CommCtrl, Graphics;
+  CommCtrl, Graphics;
 
 const
   WORK_AREA_SUBCLASS = 1;
 
   BORDER_WIDTH = 2;
-  BORDER_COLOR = TColor($00E6D31F); // ciano da marca CB, RGB 31,211,230
+  BORDER_COLOR = TColor($00E6D31F);
 
-function WorkAreaOf(AMonitor: HMONITOR; out ARect: TRect): Boolean;
+{ TViewUtil }
+
+class function TViewUtil.WorkAreaOf(AMonitor: HMONITOR; out ARect: TRect): Boolean;
 var
   Info: TMonitorInfo;
 begin
@@ -43,7 +49,7 @@ begin
   ARect:=Info.rcWork;
 end;
 
-procedure FitWorkArea(AWindow: HWND; var APos: TWindowPos);
+class procedure TViewUtil.FitWorkArea(AWindow: HWND; var APos: TWindowPos);
 var
   Rect: TRect;
 begin
@@ -65,7 +71,6 @@ begin
     OffsetRect(Rect, APos.x - Rect.Left, APos.y - Rect.Top);
   end;
 
-  // O Windows guarda a janela minimizada em -32000.
   if Rect.Left <= -32000 then
   begin
     Exit;
@@ -81,8 +86,7 @@ begin
   end;
 end;
 
-function WorkAreaProc(AWindow: HWND; AMessage: UINT; AWParam: WPARAM; ALParam: LPARAM;
-  AIdSubclass: UINT_PTR; ARefData: DWORD_PTR): LRESULT; stdcall;
+class function TViewUtil.WorkAreaProc(AWindow: HWND; AMessage: UINT; AWParam: WPARAM; ALParam: LPARAM; AIdSubclass: UINT_PTR; ARefData: DWORD_PTR): LRESULT; stdcall; static;
 var
   Rect: TRect;
 begin
@@ -106,7 +110,16 @@ begin
   end;
 end;
 
-{ TViewUtil }
+class procedure TViewUtil.DrawBorder(Sender: TObject);
+var
+  Form: TForm;
+  Rect: TRect;
+begin
+  Form:=TForm(Sender);
+  Rect:=Form.ClientRect;
+
+  Form.Canvas.Frame3D(Rect, BORDER_COLOR, BORDER_COLOR, Form.BorderWidth);
+end;
 
 class procedure TViewUtil.AdjustScreen(AForm: TForm);
 var
@@ -127,17 +140,6 @@ class procedure TViewUtil.AddBorder(AForm: TForm);
 begin
   AForm.BorderWidth:=AForm.Scale96ToForm(BORDER_WIDTH);
   AForm.OnPaint:=@DrawBorder;
-end;
-
-class procedure TViewUtil.DrawBorder(Sender: TObject);
-var
-  Form: TForm;
-  Rect: TRect;
-begin
-  Form:=TForm(Sender);
-  Rect:=Form.ClientRect;
-
-  Form.Canvas.Frame3D(Rect, BORDER_COLOR, BORDER_COLOR, Form.BorderWidth);
 end;
 
 end.

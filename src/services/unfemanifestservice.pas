@@ -6,7 +6,7 @@ interface
 
 uses
   Classes, SysUtils, TypInfo, UDirectoryUtil, ULogService, UEnterpriseModel, ACBrNFe, ACBrBase, ACBrDFe.Conversao, ACBrDFeSSL,
-    ACBrDFeComum.RetDistDFeInt, UIRepositoryProvider, UNFeManifestRules, UFiscalRules, UEnterpriseRules, UCertificateService;
+    ACBrDFeComum.RetDistDFeInt, UIRepositoryProvider, UNFeManifestUtil, UFiscalUtil, UEnterpriseUtil, UCertificateService;
 
 type
 
@@ -37,9 +37,9 @@ type
     procedure SaveNote(AItem: TdocZipCollectionItem; ANewKeys: TStrings);
     function SaveCancellation(AItem: TdocZipCollectionItem): Boolean;
 
-    procedure SendCiencias(AACBrNFe: TACBrNFe; ANewKeys: TStrings; var AResult: TManifestResult);
-    function SendCiencia(AACBrNFe: TACBrNFe; const ANFeKey: String; out AReason: String): TCienciaOutcome;
-    procedure SaveCiencia(const ANFeKey: String; AOutcome: TCienciaOutcome; const AReason: String);
+    procedure SendAcknowledgments(AACBrNFe: TACBrNFe; ANewKeys: TStrings; var AResult: TManifestResult);
+    function SendAcknowledgment(AACBrNFe: TACBrNFe; const ANFeKey: String; out AReason: String; out AStop: Boolean): TAcknowledgmentOutcome;
+    procedure SaveAcknowledgment(const ANFeKey: String; AOutcome: TAcknowledgmentOutcome; const AReason: String);
 
   protected
     function CreateACBrNFe: TACBrNFe; virtual;
@@ -55,10 +55,10 @@ type
 implementation
 
 uses
-  LazUTF8, synacode, ACBrUtil.FilesIO, UNFeManifestModel, USecureSettings;
+  LazUTF8, synacode, ACBrUtil.FilesIO, UNFeManifestModel, USecureSettingsUtil;
 
 const
-  EVENT_STATUS_CIENCIA = 'CIÊNCIA DA OPERAÇÃO';
+  EVENT_STATUS_ACKNOWLEDGMENT = 'CIÊNCIA DA OPERAÇÃO';
 
   REASON_LENGTH = 255;
 
@@ -73,7 +73,7 @@ procedure TNFeManifestService.CheckCertificate(AACBrNFe: TACBrNFe);
 var
   Problem: String;
 begin
-  Problem:=CertificateProblem(FCertificate.ReadFrom(AACBrNFe.SSL), FEnterprise.CNPJ, Now);
+  Problem:=TEnterpriseUtil.CertificateProblem(FCertificate.ReadFrom(AACBrNFe.SSL), FEnterprise.CNPJ, Now);
 
   if Problem <> '' then
   begin
@@ -83,19 +83,19 @@ end;
 
 procedure TNFeManifestService.LoadSettings(AACBrNFe: TACBrNFe);
 var
-  Ambiente: TACBrTipoAmbiente;
+  Environment: TACBrTipoAmbiente;
   Source: TCertificateSource;
 begin
   case FConfig.Environment of
-    feHomologation: Ambiente:=taHomologacao;
-    feProduction: Ambiente:=taProducao;
+    feHomologation: Environment:=taHomologacao;
+    feProduction: Environment:=taProducao;
   else
     raise Exception.Create('Consulta desativada no fiscal.ini.');
   end;
 
-  AACBrNFe.Configuracoes.WebServices.Ambiente:=Ambiente;
+  AACBrNFe.Configuracoes.WebServices.Ambiente:=Environment;
 
-  AACBrNFe.Configuracoes.WebServices.UF:=EffectiveUF(FEnterprise.UF, FConfig.UF);
+  AACBrNFe.Configuracoes.WebServices.UF:=TEnterpriseUtil.EffectiveUF(FEnterprise.UF, FConfig.UF);
 
   with AACBrNFe.Configuracoes.Geral do
   begin
@@ -107,10 +107,10 @@ begin
 
   {with AACBrNFe.Configuracoes.Geral do
   begin
-    SSLLib := libWinCrypt;
-    SSLCryptLib := cryWinCrypt;
-    SSLHttpLib := httpWinHttp;
-    SSLXmlSignLib := xsLibXml2;
+    SSLLib:=libWinCrypt;
+    SSLCryptLib:=cryWinCrypt;
+    SSLHttpLib:=httpWinHttp;
+    SSLXmlSignLib:=xsLibXml2;
   end;}
 
   //AACBrNFe.Configuracoes.Certificados.NumeroSerie:='5A5FB3E1104E8AF3';
@@ -123,11 +123,11 @@ begin
   end;
 
   AACBrNFe.Configuracoes.Certificados.ArquivoPFX:=Source.FileName;
-  AACBrNFe.Configuracoes.Certificados.Senha:=ReadSecret(Source.SecretName);
+  AACBrNFe.Configuracoes.Certificados.Senha:=TSecureSettingsUtil.ReadSecret(Source.SecretName);
 
   AACBrNFe.Configuracoes.WebServices.TimeOut:=FConfig.TimeoutMS;
 
-  AACBrNFe.Configuracoes.Arquivos.PathSalvar:=TDirectoryUtil.GetNFePath(FConfig.Environment = feHomologation) + NormalizeCNPJ(FEnterprise.CNPJ) + PathDelim;
+  AACBrNFe.Configuracoes.Arquivos.PathSalvar:=TDirectoryUtil.GetNFePath(FConfig.Environment = feHomologation) + TEnterpriseUtil.NormalizeCNPJ(FEnterprise.CNPJ) + PathDelim;
 
   AACBrNFe.Configuracoes.Arquivos.SepararPorModelo:=True;
   AACBrNFe.Configuracoes.Arquivos.SepararPorAno:=True;
@@ -168,7 +168,7 @@ begin
     raise Exception.Create('A empresa está desativada.');
   end;
 
-  if not IsValidCNPJ(FEnterprise.CNPJ) then
+  if not TEnterpriseUtil.IsValidCNPJ(FEnterprise.CNPJ) then
   begin
     raise Exception.Create('O CNPJ da empresa é inválido. Corrija-o em Empresas.');
   end;
@@ -179,15 +179,15 @@ begin
     LoadSettings(ACBrNFe);
     CheckCertificate(ACBrNFe);
 
-    if NextQueryAt(FEnterprise.LastReturnNSU, FEnterprise.MaxReturnNSU, FEnterprise.LastDateTime, Now) = 0 then
+    if TNFeManifestUtil.NextQueryAt(FEnterprise.LastReturnNSU, FEnterprise.MaxReturnNSU, FEnterprise.LastDateTime, Now) = 0 then
     begin
       QueryDistribution(ACBrNFe, NewKeys, Result);
     end;
 
-    Result.NextQuery:=NextQueryAt(FEnterprise.LastReturnNSU, FEnterprise.MaxReturnNSU, FEnterprise.LastDateTime, Now);
-    Result.HasMore:=HasMoreDocuments(FEnterprise.LastReturnNSU, FEnterprise.MaxReturnNSU);
+    Result.NextQuery:=TNFeManifestUtil.NextQueryAt(FEnterprise.LastReturnNSU, FEnterprise.MaxReturnNSU, FEnterprise.LastDateTime, Now);
+    Result.HasMore:=TNFeManifestUtil.HasMoreDocuments(FEnterprise.LastReturnNSU, FEnterprise.MaxReturnNSU);
 
-    SendCiencias(ACBrNFe, NewKeys, Result);
+    SendAcknowledgments(ACBrNFe, NewKeys, Result);
   finally
     ACBrNFe.Free;
     NewKeys.Free;
@@ -210,7 +210,7 @@ begin
   try
     AACBrNFe.DistribuicaoDFePorUltNSU(
       AACBrNFe.Configuracoes.WebServices.UFCodigo,
-      NormalizeCNPJ(FEnterprise.CNPJ),
+      TEnterpriseUtil.NormalizeCNPJ(FEnterprise.CNPJ),
       FEnterprise.LastReturnNSU
     );
   except
@@ -230,7 +230,7 @@ begin
     Reply.MaxNSU:=Return.maxNSU;
   end;
 
-  Plan:=PlanDistribution(FEnterprise.LastReturnNSU, FEnterprise.MaxReturnNSU, Reply, Now);
+  Plan:=TNFeManifestUtil.PlanDistribution(FEnterprise.LastReturnNSU, FEnterprise.MaxReturnNSU, Reply, Now);
 
   if not Plan.SaveNSU then
   begin
@@ -289,6 +289,8 @@ begin
   FRepository.StartTransaction;
   try
     try
+      FRepository.Enterprise.Lock(FEnterprise.ID);
+
       Current:=FRepository.Enterprise.FindByID(FEnterprise.ID);
 
       if not Assigned(Current) or (Current.LastReturnNSU <> FEnterprise.LastReturnNSU) then
@@ -335,12 +337,11 @@ var
 begin
   NFeKey:='';
 
-  // O resumo só existe para evento aceito; o evento completo traz a situação.
-  if IsCancellation(TpEventoToStr(AItem.resEvento.tpEvento), 135) then
+  if TNFeManifestUtil.IsCancellation(TpEventoToStr(AItem.resEvento.tpEvento), CSTAT_EVENT_REGISTERED) then
   begin
     NFeKey:=Trim(AItem.resEvento.chDFe);
   end
-  else if IsCancellation(TpEventoToStr(AItem.procEvento.tpEvento), AItem.procEvento.RetinfEvento.cStat) then
+  else if TNFeManifestUtil.IsCancellation(TpEventoToStr(AItem.procEvento.tpEvento), AItem.procEvento.RetinfEvento.cStat) then
   begin
     NFeKey:=Trim(AItem.procEvento.chDFe);
   end;
@@ -414,13 +415,14 @@ begin
   end;
 end;
 
-procedure TNFeManifestService.SendCiencias(AACBrNFe: TACBrNFe; ANewKeys: TStrings; var AResult: TManifestResult);
+procedure TNFeManifestService.SendAcknowledgments(AACBrNFe: TACBrNFe; ANewKeys: TStrings; var AResult: TManifestResult);
 var
   Notes: TNFeManifestList;
   Note: TNFeManifestModel;
-  State: TCienciaState;
+  State: TAcknowledgmentState;
   Keys: TStringList;
   Reason: String;
+  Stop: Boolean;
   Reference: TDateTime;
   I: Integer;
 begin
@@ -428,21 +430,21 @@ begin
   try
     Reference:=Now;
 
-    Notes:=FRepository.NFeManifest.FindByEnterprise(FEnterprise.ID);
+    Notes:=FRepository.NFeManifest.FindSummaryByEnterprise(FEnterprise.ID);
     try
       for I:=0 to Notes.Count-1 do
       begin
         Note:=Notes[I];
 
-        State.HasXML      :=Trim(Note.XML) <> '';
+        State.HasXML      :=Note.HasXML;
         State.IsCancelled :=Note.IsCancelled = 1;
         State.IsRegistered:=Trim(Note.EventStatus) <> '';
-        State.IsRefused   :=Note.CienciaRefused = 1;
+        State.IsRefused   :=Note.AcknowledgmentRefused = 1;
         State.IsNew       :=ANewKeys.IndexOf(Trim(Note.NFeKey)) >= 0;
         State.IssueDate   :=Note.IssueDate;
-        State.LastTry     :=Note.CienciaLastTry;
+        State.LastTry     :=Note.AcknowledgmentLastTry;
 
-        if NeedsCiencia(State, Reference) then
+        if TNFeManifestUtil.NeedsAcknowledgment(State, Reference) then
         begin
           Keys.Add(Trim(Note.NFeKey));
         end;
@@ -453,16 +455,21 @@ begin
 
     for I:=0 to Keys.Count-1 do
     begin
-      case SendCiencia(AACBrNFe, Keys[I], Reason) of
-        coRegistered: Inc(AResult.Registered);
-        coFailed: Inc(AResult.Failed);
+      case SendAcknowledgment(AACBrNFe, Keys[I], Reason, Stop) of
+        aoRegistered: Inc(AResult.Registered);
+        aoFailed: Inc(AResult.Failed);
       else
         Inc(AResult.Refused);
       end;
 
       if Reason <> '' then
       begin
-        AResult.CienciaReason:=Reason;
+        AResult.AcknowledgmentReason:=Reason;
+      end;
+
+      if Stop then
+      begin
+        Break;
       end;
     end;
   finally
@@ -470,12 +477,13 @@ begin
   end;
 end;
 
-function TNFeManifestService.SendCiencia(AACBrNFe: TACBrNFe; const ANFeKey: String; out AReason: String): TCienciaOutcome;
+function TNFeManifestService.SendAcknowledgment(AACBrNFe: TACBrNFe; const ANFeKey: String; out AReason: String; out AStop: Boolean): TAcknowledgmentOutcome;
 var
   BatchCStat, EventCStat: Integer;
 begin
-  Result:=coFailed;
+  Result:=aoFailed;
   AReason:='';
+  AStop:=False;
 
   try
     AACBrNFe.EventoNFe.Evento.Clear;
@@ -484,7 +492,7 @@ begin
     begin
       InfEvento.tpAmb      :=AACBrNFe.Configuracoes.WebServices.Ambiente;
       InfEvento.cOrgao     :=91;
-      InfEvento.CNPJ       :=NormalizeCNPJ(FEnterprise.CNPJ);
+      InfEvento.CNPJ       :=TEnterpriseUtil.NormalizeCNPJ(FEnterprise.CNPJ);
       InfEvento.chNFe      :=ANFeKey;
       InfEvento.dhEvento   :=Now;
       InfEvento.tpEvento   :=teManifDestCiencia;
@@ -506,9 +514,10 @@ begin
       end;
     end;
 
-    Result:=CienciaOutcome(BatchCStat, EventCStat);
+    Result:=TNFeManifestUtil.AcknowledgmentOutcome(BatchCStat, EventCStat);
+    AStop:=TNFeManifestUtil.IsServiceBlocked(EventCStat);
 
-    if Result = coRegistered then
+    if Result = aoRegistered then
     begin
       AReason:='';
     end
@@ -526,11 +535,15 @@ begin
     on E:Exception do
     begin
       AReason:=E.Message;
+      BatchCStat:=AACBrNFe.WebServices.EnvEvento.cStat;
+
+      AStop:=TNFeManifestUtil.IsServiceBlocked(BatchCStat) or
+        ((BatchCStat = 0) and (Pos(ANFeKey, AACBrNFe.WebServices.EnvEvento.EnvelopeSoap) > 0));
 
       FLogger.Save(tlError, Format(
         'Ciência não enviada. chave=%s; cStat do lote=%d; erro=%s', [
         ANFeKey,
-        AACBrNFe.WebServices.EnvEvento.cStat,
+        BatchCStat,
         E.Message
       ]));
     end;
@@ -539,24 +552,24 @@ begin
   AReason:=UTF8Copy(StringReplace(StringReplace(AReason, #13, '', [rfReplaceAll]), #10, ' ', [rfReplaceAll]), 1, REASON_LENGTH);
 
   try
-    SaveCiencia(ANFeKey, Result, AReason);
+    SaveAcknowledgment(ANFeKey, Result, AReason);
   except
     on E:Exception do
     begin
       FLogger.Save(tlError, Format(
         'Resultado da ciência não gravado. chave=%s; aceita=%s; erro=%s', [
         ANFeKey,
-        BoolToStr(Result = coRegistered, 'sim', 'não'),
+        BoolToStr(Result = aoRegistered, 'sim', 'não'),
         E.Message
       ]));
 
-      Result:=coFailed;
+      Result:=aoFailed;
       AReason:='O resultado não foi gravado no banco.';
     end;
   end;
 end;
 
-procedure TNFeManifestService.SaveCiencia(const ANFeKey: String; AOutcome: TCienciaOutcome; const AReason: String);
+procedure TNFeManifestService.SaveAcknowledgment(const ANFeKey: String; AOutcome: TAcknowledgmentOutcome; const AReason: String);
 var
   NFeManifest: TNFeManifestModel;
 begin
@@ -572,18 +585,18 @@ begin
         raise Exception.Create('Nota não encontrada.');
       end;
 
-      NFeManifest.CienciaAttempts:=NFeManifest.CienciaAttempts + 1;
-      NFeManifest.CienciaLastTry:=Now;
-      NFeManifest.CienciaReason:=AReason;
+      NFeManifest.AcknowledgmentAttempts:=NFeManifest.AcknowledgmentAttempts + 1;
+      NFeManifest.AcknowledgmentLastTry:=Now;
+      NFeManifest.AcknowledgmentReason:=AReason;
 
-      if AOutcome = coRegistered then
+      if AOutcome = aoRegistered then
       begin
-        NFeManifest.EventStatus:=EVENT_STATUS_CIENCIA;
+        NFeManifest.EventStatus:=EVENT_STATUS_ACKNOWLEDGMENT;
       end
-      else if AOutcome in [coRefused, coRefusedForGood] then
+      else if AOutcome in [aoRefused, aoRefusedForGood] then
       begin
-        NFeManifest.CienciaRefusals:=NFeManifest.CienciaRefusals + 1;
-        NFeManifest.CienciaRefused:=Ord((AOutcome = coRefusedForGood) or (NFeManifest.CienciaRefusals >= CIENCIA_MAX_REFUSALS));
+        NFeManifest.AcknowledgmentRefusals:=NFeManifest.AcknowledgmentRefusals + 1;
+        NFeManifest.AcknowledgmentRefused:=Ord((AOutcome = aoRefusedForGood) or (NFeManifest.AcknowledgmentRefusals >= ACKNOWLEDGMENT_MAX_REFUSALS));
       end;
 
       FRepository.NFeManifest.Update(NFeManifest);

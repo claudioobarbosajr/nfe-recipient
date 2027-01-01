@@ -5,7 +5,7 @@ unit UQueryModeService;
 interface
 
 uses
-  Classes, SysUtils, UFiscalRules, UQueryModeRules, USetupService, UIRepositoryProvider, ULogService;
+  Classes, SysUtils, UFiscalUtil, UQueryModeUtil, USetupUtil, USetupService, UIRepositoryProvider, UEnterpriseModel, ULogService;
 
 type
 
@@ -32,6 +32,8 @@ type
     FLogger: ILogger;
 
     function OpenRepository(const ADatabaseName: String): IRepositoryProvider;
+    function FullName(const AAccess: TDatabaseAccess): String;
+    function CertificateProblemOf(AEnterprise: TEnterpriseModel; const AConfig: TFiscalConfig): String;
     function ReadEnterprises(const ADatabaseName: String; const AConfig: TFiscalConfig): TRegisteredEnterprises;
     procedure CopyEnterprises(const ASource, ATarget: String; const AConfig: TFiscalConfig);
 
@@ -57,54 +59,27 @@ type
 implementation
 
 uses
-  Windows, IniFiles, USecureSettings, USetupRules, UDirectoryUtil, UFirebirdFactory, UEnterpriseModel, UEnterpriseRules,
-    UCertificateService;
-
-const
-  FISCAL_FILE = 'fiscal.ini';
-  HOMOLOGATION_KEY = 'DatabaseNameHomologacao';
-  HOMOLOGATION_DATABASE = 'homologacao.fdb';
-
-  MOVEFILE_WRITE_THROUGH = 8;
+  IniFiles, UConfigFileUtil, USecureSettingsUtil, UDirectoryUtil, UFirebirdFactory, UEnterpriseUtil, UCertificateService;
 
 { TQueryModeService }
-
-constructor TQueryModeService.Create(const ASession: TFiscalSession; ASetup: ISetupService; ALogger: ILogger);
-begin
-  inherited Create;
-
-  FSession:=ASession;
-  FSetup:=ASetup;
-  FLogger:=ALogger;
-end;
-
-function TQueryModeService.Current: TFiscalConfig;
-begin
-  Result:=ReadFiscalConfig;
-end;
-
-function TQueryModeService.IsLoginPassword(const APassword: String): Boolean;
-begin
-  Result:=FSetup.IsLoginPassword(APassword);
-end;
 
 function TQueryModeService.OpenRepository(const ADatabaseName: String): IRepositoryProvider;
 begin
   Result:=TRepositoryProvider.Create(TFirebirdFactory.Create(FLogger, ADatabaseName));
 end;
 
-function FullName(const AAccess: TDatabaseAccess): String;
+function TQueryModeService.FullName(const AAccess: TDatabaseAccess): String;
 begin
-  Result:=ResolveDatabaseName(AAccess.HostName, AAccess.DatabaseName, TDirectoryUtil.GetDataPath);
+  Result:=TSetupUtil.ResolveDatabaseName(AAccess.HostName, AAccess.DatabaseName, TDirectoryUtil.GetDataPath);
 end;
 
-function CertificateProblemOf(AEnterprise: TEnterpriseModel; const AConfig: TFiscalConfig): String;
+function TQueryModeService.CertificateProblemOf(AEnterprise: TEnterpriseModel; const AConfig: TFiscalConfig): String;
 var
   Certificate: ICertificateService;
 begin
   Certificate:=TCertificateService.Create;
 
-  Result:=CertificateProblem(
+  Result:=TEnterpriseUtil.CertificateProblem(
     Certificate.ReadSource(Certificate.Locate(AEnterprise, AConfig)),
     AEnterprise.CNPJ,
     Now
@@ -221,19 +196,23 @@ var
 begin
   Access:=FSetup.StoredAccess;
 
-  if not IsLocalHost(Access.HostName) then
+  if not TSetupUtil.IsLocalHost(Access.HostName) then
   begin
-    Exit('A homologação só funciona com o banco neste computador.');
+    Result:='A homologação só funciona com o banco neste computador.';
+
+    Exit;
   end;
 
-  Result:=EnterprisesProblem(ReadEnterprises(FullName(Access), AConfig), FSession.Environment <> feHomologation);
+  Result:=TQueryModeUtil.EnterprisesProblem(ReadEnterprises(FullName(Access), AConfig), FSession.Environment <> feHomologation);
 
   Access.DatabaseName:=HomologationName;
   Report:=FSetup.CheckDatabase(Access);
 
-  if ReportProblem(Report) <> '' then
+  if TSetupUtil.ReportProblem(Report) <> '' then
   begin
-    Exit('Banco de homologação: ' + ReportProblem(Report));
+    Result:='Banco de homologação: ' + TSetupUtil.ReportProblem(Report);
+
+    Exit;
   end;
 
   if (Report.Status <> dsReady) or (Report.Enterprises = 0) then
@@ -245,42 +224,15 @@ begin
 
   if not Enterprises.HasRegistration then
   begin
-    Exit('Banco de homologação: ' + EnterprisesProblem(Enterprises, True));
+    Result:='Banco de homologação: ' + TQueryModeUtil.EnterprisesProblem(Enterprises, True);
+
+    Exit;
   end;
 
   if (Result <> '') and ((Enterprises.Ready > 0) or (FSession.Environment = feHomologation)) then
   begin
-    Result:=EnterprisesProblem(Enterprises, True);
+    Result:=TQueryModeUtil.EnterprisesProblem(Enterprises, True);
   end;
-end;
-
-function TQueryModeService.FindProblem(AEnvironment: TFiscalEnvironment): String;
-var
-  Config: TFiscalConfig;
-  Access: TDatabaseAccess;
-begin
-  Result:='';
-
-  if AEnvironment = feDisabled then
-  begin
-    Exit;
-  end;
-
-  Config:=ReadFiscalConfigFor(AEnvironment);
-
-  if Config.Problem <> '' then
-  begin
-    Exit(Config.Problem);
-  end;
-
-  if AEnvironment = feHomologation then
-  begin
-    Exit(HomologationProblem(Config));
-  end;
-
-  Access:=FSetup.StoredAccess;
-
-  Result:=EnterprisesProblem(ReadEnterprises(FullName(Access), Config), FSession.Environment <> feHomologation);
 end;
 
 procedure TQueryModeService.PrepareHomologation(const AConfig: TFiscalConfig);
@@ -303,7 +255,7 @@ begin
 
   ReplaceIniValue(TDirectoryUtil.GetDataPath + CONNECTION_FILE, 'Config', HOMOLOGATION_KEY, Access.DatabaseName);
 
-  Session:=ReadFiscalSessionFor(AConfig);
+  Session:=TSecureSettingsUtil.ReadFiscalSessionFor(AConfig);
 
   if Session.Problem <> '' then
   begin
@@ -323,42 +275,20 @@ end;
 
 procedure TQueryModeService.ReplaceIniValues(const AFileName, ASection: String; const AKeys, AValues: array of String);
 var
-  Stream: TFileStream;
   Ini: TMemIniFile;
   Text, Incoming: String;
   I: Integer;
 begin
-  Text:='';
-
-  if FileExists(AFileName) then
-  begin
-    Stream:=TFileStream.Create(AFileName, fmOpenRead or fmShareDenyWrite);
-    try
-      SetLength(Text, Stream.Size);
-
-      if Text <> '' then
-      begin
-        Stream.ReadBuffer(Text[1], Length(Text));
-      end;
-    finally
-      Stream.Free;
-    end;
-  end;
+  Text:=TConfigFileUtil.ReadConfigText(AFileName);
 
   for I:=Low(AKeys) to High(AKeys) do
   begin
-    Text:=SetIniValue(Text, ASection, AKeys[I], AValues[I]);
+    Text:=TQueryModeUtil.SetIniValue(Text, ASection, AKeys[I], AValues[I]);
   end;
 
-  Incoming:=AFileName + '.novo';
+  Incoming:=AFileName + '.check';
   try
-    Stream:=TFileStream.Create(Incoming, fmCreate);
-    try
-      Stream.WriteBuffer(Text[1], Length(Text));
-      FlushFileBuffers(Stream.Handle);
-    finally
-      Stream.Free;
-    end;
+    TConfigFileUtil.SaveConfigText(Incoming, Text);
 
     Ini:=TMemIniFile.Create(Incoming);
     try
@@ -372,17 +302,63 @@ begin
     finally
       Ini.Free;
     end;
-
-    if not MoveFileExW(PWideChar(UnicodeString(Incoming)), PWideChar(UnicodeString(AFileName)),
-      MOVEFILE_REPLACE_EXISTING or MOVEFILE_WRITE_THROUGH) then
-    begin
-      raise ESettings.Create('O arquivo ' + ExtractFileName(AFileName) + ' não foi mudado: ' + SysErrorMessage(GetLastError));
-    end;
-  except
+  finally
     SysUtils.DeleteFile(Incoming);
-
-    raise;
   end;
+
+  TConfigFileUtil.SaveConfigText(AFileName, Text);
+end;
+
+constructor TQueryModeService.Create(const ASession: TFiscalSession; ASetup: ISetupService; ALogger: ILogger);
+begin
+  inherited Create;
+
+  FSession:=ASession;
+  FSetup:=ASetup;
+  FLogger:=ALogger;
+end;
+
+function TQueryModeService.Current: TFiscalConfig;
+begin
+  Result:=TSecureSettingsUtil.ReadFiscalConfig;
+end;
+
+function TQueryModeService.IsLoginPassword(const APassword: String): Boolean;
+begin
+  Result:=FSetup.IsLoginPassword(APassword);
+end;
+
+function TQueryModeService.FindProblem(AEnvironment: TFiscalEnvironment): String;
+var
+  Config: TFiscalConfig;
+  Access: TDatabaseAccess;
+begin
+  Result:='';
+
+  if AEnvironment = feDisabled then
+  begin
+    Exit;
+  end;
+
+  Config:=TSecureSettingsUtil.ReadFiscalConfigFor(AEnvironment);
+
+  if Config.Problem <> '' then
+  begin
+    Result:=Config.Problem;
+
+    Exit;
+  end;
+
+  if AEnvironment = feHomologation then
+  begin
+    Result:=HomologationProblem(Config);
+
+    Exit;
+  end;
+
+  Access:=FSetup.StoredAccess;
+
+  Result:=TQueryModeUtil.EnterprisesProblem(ReadEnterprises(FullName(Access), Config), FSession.Environment <> feHomologation);
 end;
 
 procedure TQueryModeService.Save(AEnvironment: TFiscalEnvironment);
@@ -398,19 +374,19 @@ begin
 
   if AEnvironment = feDisabled then
   begin
-    ReplaceIniValue(TDirectoryUtil.GetDataPath + FISCAL_FILE, 'Fiscal', 'Habilitado', 'NAO');
+    ReplaceIniValue(TDirectoryUtil.GetDataPath + FISCAL_FILE, 'Fiscal', 'Enabled', 'NO');
   end
   else
   begin
     if AEnvironment = feHomologation then
     begin
-      PrepareHomologation(ReadFiscalConfigFor(AEnvironment));
+      PrepareHomologation(TSecureSettingsUtil.ReadFiscalConfigFor(AEnvironment));
     end;
 
-    ReplaceIniValues(TDirectoryUtil.GetDataPath + FISCAL_FILE, 'Fiscal', ['Habilitado', 'Ambiente'], ['SIM', EnvironmentValue(AEnvironment)]);
+    ReplaceIniValues(TDirectoryUtil.GetDataPath + FISCAL_FILE, 'Fiscal', ['Enabled', 'Environment'], ['YES', TQueryModeUtil.EnvironmentValue(AEnvironment)]);
   end;
 
-  FLogger.Save(tlInformation, 'Consulta à SEFAZ: ' + ModeName(AEnvironment) + '.');
+  FLogger.Save(tlInformation, 'Consulta à SEFAZ: ' + TQueryModeUtil.ModeName(AEnvironment) + '.');
 end;
 
 end.

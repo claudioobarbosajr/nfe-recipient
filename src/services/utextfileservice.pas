@@ -13,14 +13,14 @@ type
 
   TTextFileService = class(TInterfacedObject, ILogWriter)
   public
-    procedure Write(AFileName, AText: String);
+    procedure Write(const AFileName, AText: String);
   end;
 
 implementation
 
 { TTextFileService }
 
-procedure TTextFileService.Write(AFileName, AText: String);
+procedure TTextFileService.Write(const AFileName, AText: String);
 var
   List: TStringList;
 begin

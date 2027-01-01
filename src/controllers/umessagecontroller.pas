@@ -17,7 +17,7 @@ type
   IMessageController = interface
     ['{0D740C83-B384-4DFC-AA1E-4A3613DCC006}']
 
-    function UserShowMessage(AMessage, ADetail: String; ATypeMessages: TTypeMessages): Boolean;
+    function UserShowMessage(const AMessage, ADetail: String; ATypeMessages: TTypeMessages): Boolean;
 
   end;
 
@@ -32,7 +32,7 @@ type
     constructor Create;
     destructor Destroy; override;
 
-    function UserShowMessage(AMessage, ADetail: String; ATypeMessages: TTypeMessages): Boolean;
+    function UserShowMessage(const AMessage, ADetail: String; ATypeMessages: TTypeMessages): Boolean;
   end;
 
 implementation
@@ -69,9 +69,9 @@ begin
 
 end;
 
-function TMessageController.UserShowMessage(AMessage, ADetail: String; ATypeMessages: TTypeMessages): Boolean;
+function TMessageController.UserShowMessage(const AMessage, ADetail: String; ATypeMessages: TTypeMessages): Boolean;
 begin
-  Result := False;
+  Result:=False;
 
   FMessageView.InformationPanel.Visible:=False;
   FMessageView.ErrorPanel.Visible:=False;

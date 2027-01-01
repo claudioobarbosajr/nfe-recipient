@@ -50,7 +50,7 @@ type
 implementation
 
 uses
-  UIniFileService, USecureSettings, USetupRules, UDirectoryUtil;
+  UIniFileService, USecureSettingsUtil, USetupUtil, UDirectoryUtil;
 
 { TFirebirdConnectionService }
 
@@ -110,14 +110,14 @@ begin
   FConnection.LoginPrompt:=False;
   FConnection.Dialect:=3;
 
-  if IsEmbedded(FConnection.HostName, TDirectoryUtil.HasEmbeddedFirebird) then
+  if TSetupUtil.IsEmbedded(FConnection.HostName, TDirectoryUtil.HasEmbeddedFirebird) then
   begin
     FConnection.UserName:=EMBEDDED_USER;
   end
   else
   begin
-    FConnection.UserName:=ReadSecret('dbuser');
-    FConnection.Password:=ReadSecret('dbpass');
+    FConnection.UserName:=TSecureSettingsUtil.ReadSecret('dbuser');
+    FConnection.Password:=TSecureSettingsUtil.ReadSecret('dbpass');
   end;
 
   FConnection.Port:=IB_DEFAULT_PORT;
@@ -130,7 +130,7 @@ begin
   FLogger:=ALogger;
   FDatabaseName:=ADatabaseName;
 
-  FConnection:=TIBConnection.Create(nil);
+  FConnection:=TIBConnection.Create(Nil);
 
   FConnection.AfterConnect:=@OnAfterConnect;
   FConnection.BeforeConnect:=@OnBeforeConnect;
@@ -143,6 +143,10 @@ begin
   try
     Disconnect;
   except
+    on E:Exception do
+    begin
+      FLogger.Save(tlError, '[DISCONNECT] '+E.Message);
+    end;
   end;
 
   FConnection.Free;

@@ -40,7 +40,7 @@ type
     procedure Rollback;
 
     function Enterprise : IEnterpriseRepository;
-    function NFeManifest: INFeManiFestRepository;
+    function NFeManifest: INFeManifestRepository;
   end;
 
 implementation

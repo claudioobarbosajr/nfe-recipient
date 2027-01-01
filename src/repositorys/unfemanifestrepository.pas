@@ -5,7 +5,7 @@ unit UNFeManifestRepository;
 interface
 
 uses
-  Classes, UNFeManifestModel, USQLGeneratorUtil, UQueryParamMapper, UFirebirdQueryService, UFirebirdFactory, USQLNFeManifestUtil;
+  Classes, SysUtils, UNFeManifestModel, USQLGeneratorUtil, UQueryParamMapper, UFirebirdQueryService, UFirebirdFactory, USQLNFeManifestUtil;
 
 type
 
@@ -16,10 +16,10 @@ type
     procedure Update(ANFeManifest: TNFeManifestModel);
 
     function FindByID(AID: Integer): TNFeManifestModel;
-    function FindByEnterprise(AIDEnterprise: Integer): TNFeManifestList;
+    function FindSummaryByEnterprise(AIDEnterprise: Integer): TNFeManifestList;
     function CountByEnterprise(AIDEnterprise: Integer): Integer;
 
-    function FindByNFeKey(AIDEnterprise: Integer; ANFeManifestKey: String): TNFeManifestModel;
+    function FindByNFeKey(AIDEnterprise: Integer; const ANFeManifestKey: String): TNFeManifestModel;
 
     function IsCancelled(AIDEnterprise: Integer; const ANFeKey: String): Boolean;
     procedure Cancel(AIDEnterprise: Integer; const ANFeKey: String);
@@ -32,6 +32,7 @@ type
   private
     FFactory: IFirebirdFactory;
 
+    function ReadSummary: TNFeManifestModel;
     function ReadNote: TNFeManifestModel;
 
   public
@@ -41,10 +42,10 @@ type
     procedure Update(ANFeManifest: TNFeManifestModel);
 
     function FindByID(AID: Integer): TNFeManifestModel;
-    function FindByEnterprise(AIDEnterprise: Integer): TNFeManifestList;
+    function FindSummaryByEnterprise(AIDEnterprise: Integer): TNFeManifestList;
     function CountByEnterprise(AIDEnterprise: Integer): Integer;
 
-    function FindByNFeKey(AIDEnterprise: Integer; ANFeManifestKey: String): TNFeManifestModel;
+    function FindByNFeKey(AIDEnterprise: Integer; const ANFeManifestKey: String): TNFeManifestModel;
 
     function IsCancelled(AIDEnterprise: Integer; const ANFeKey: String): Boolean;
     procedure Cancel(AIDEnterprise: Integer; const ANFeKey: String);
@@ -56,10 +57,12 @@ implementation
 
 constructor TNFeManifestRepository.Create(AFactory: IFirebirdFactory);
 begin
+  inherited Create;
+
   FFactory:=AFactory;
 end;
 
-function TNFeManifestRepository.ReadNote: TNFeManifestModel;
+function TNFeManifestRepository.ReadSummary: TNFeManifestModel;
 begin
   Result:=TNFeManifestModel.Create;
 
@@ -67,18 +70,25 @@ begin
   Result.IDEnterprise:=FFactory.Query.FieldAsSmallInt('ID_ENTERPRISE');
   Result.NFeKey:=FFactory.Query.FieldAsString('NFE_KEY');
   Result.SchemaXML:=FFactory.Query.FieldAsString('SCHEMA_XML');
-  Result.FullXML:=FFactory.Query.FieldAsString('FULL_XML');
   Result.IssueDate:=FFactory.Query.FieldAsDateTime('ISSUE_DATE');
   Result.Issuer:=FFactory.Query.FieldAsString('ISSUER');
   Result.TotalValue:=FFactory.Query.FieldAsCurrency('TOTAL_VALUE');
   Result.EventStatus:=FFactory.Query.FieldAsString('EVENT_STATUS');
-  Result.OriginalXML:=FFactory.Query.FieldAsString('ORIGINAL_XML');
   Result.IsCancelled:=FFactory.Query.FieldAsSmallInt('IS_CANCELLED');
-  Result.CienciaAttempts:=FFactory.Query.FieldAsInteger('CIENCIA_ATTEMPTS');
-  Result.CienciaRefusals:=FFactory.Query.FieldAsInteger('CIENCIA_REFUSALS');
-  Result.CienciaRefused:=FFactory.Query.FieldAsSmallInt('CIENCIA_REFUSED');
-  Result.CienciaLastTry:=FFactory.Query.FieldAsDateTime('CIENCIA_LAST_TRY');
-  Result.CienciaReason:=FFactory.Query.FieldAsString('CIENCIA_REASON');
+  Result.AcknowledgmentAttempts:=FFactory.Query.FieldAsInteger('ACKNOWLEDGMENT_ATTEMPTS');
+  Result.AcknowledgmentRefusals:=FFactory.Query.FieldAsInteger('ACKNOWLEDGMENT_REFUSALS');
+  Result.AcknowledgmentRefused:=FFactory.Query.FieldAsSmallInt('ACKNOWLEDGMENT_REFUSED');
+  Result.AcknowledgmentLastTry:=FFactory.Query.FieldAsDateTime('ACKNOWLEDGMENT_LAST_TRY');
+  Result.AcknowledgmentReason:=FFactory.Query.FieldAsString('ACKNOWLEDGMENT_REASON');
+end;
+
+function TNFeManifestRepository.ReadNote: TNFeManifestModel;
+begin
+  Result:=ReadSummary;
+
+  Result.FullXML:=FFactory.Query.FieldAsString('FULL_XML');
+  Result.OriginalXML:=FFactory.Query.FieldAsString('ORIGINAL_XML');
+  Result.HasXML:=Trim(Result.XML) <> '';
 end;
 
 procedure TNFeManifestRepository.Insert(ANFeManifest: TNFeManifestModel);
@@ -123,96 +133,119 @@ end;
 
 function TNFeManifestRepository.FindByID(AID: Integer): TNFeManifestModel;
 begin
-  Result:=nil;
+  Result:=Nil;
 
-  FFactory
-    .Query
-    .SQL(
-      TSQLGeneratorUtil.GetSelectByID(
-        TNFeManifestModel
+  try
+    FFactory
+      .Query
+      .SQL(
+        TSQLGeneratorUtil.GetSelectByID(
+          TNFeManifestModel
+        )
       )
-    )
-    .Param('ID', AID)
-    .Open;
+      .Param('ID', AID)
+      .Open;
 
-  if FFactory.Query.EOF then
-  begin
-    Exit;
+    if FFactory.Query.EOF then
+    begin
+      Exit;
+    end;
+
+    Result:=ReadNote;
+  finally
+    FFactory.Transaction.FinishRead;
   end;
-
-  Result:=ReadNote;
 end;
 
 function TNFeManifestRepository.CountByEnterprise(AIDEnterprise: Integer): Integer;
 begin
-  FFactory
-    .Query
-    .SQL(
-      TSQLNFeManifestUtil.GetCountByEnterprise
-    )
-    .Param('ID_ENTERPRISE', AIDEnterprise)
-    .Open;
+  try
+    FFactory
+      .Query
+      .SQL(
+        TSQLNFeManifestUtil.GetCountByEnterprise
+      )
+      .Param('ID_ENTERPRISE', AIDEnterprise)
+      .Open;
 
-  Result:=FFactory.Query.FieldAsInteger('QUANTITY');
+    Result:=FFactory.Query.FieldAsInteger('QUANTITY');
+  finally
+    FFactory.Transaction.FinishRead;
+  end;
 end;
 
-function TNFeManifestRepository.FindByEnterprise(AIDEnterprise: Integer): TNFeManifestList;
+function TNFeManifestRepository.FindSummaryByEnterprise(AIDEnterprise: Integer): TNFeManifestList;
+var
+  NFeManifest: TNFeManifestModel;
 begin
   Result:=TNFeManifestList.Create(True);
 
-  FFactory
-    .Query
-    .SQL(
-      TSQLNFeManifestUtil.GetSelectByEnterprise(
-        TNFeManifestModel
+  try
+    FFactory
+      .Query
+      .SQL(
+        TSQLNFeManifestUtil.GetSelectSummaryByEnterprise
       )
-    )
-    .Param('ID_ENTERPRISE', AIDEnterprise)
-    .Open;
+      .Param('ID_ENTERPRISE', AIDEnterprise)
+      .Open;
 
-  while not FFactory.Query.EOF do
-  begin
-    Result.Add(ReadNote);
+    while not FFactory.Query.EOF do
+    begin
+      NFeManifest:=ReadSummary;
+      NFeManifest.HasXML:=FFactory.Query.FieldAsInteger('HAS_XML') = 1;
 
-    FFactory.Query.Next;
+      Result.Add(NFeManifest);
+
+      FFactory.Query.Next;
+    end;
+  finally
+    FFactory.Transaction.FinishRead;
   end;
 end;
 
-function TNFeManifestRepository.FindByNFeKey(AIDEnterprise: Integer; ANFeManifestKey: String): TNFeManifestModel;
+function TNFeManifestRepository.FindByNFeKey(AIDEnterprise: Integer; const ANFeManifestKey: String): TNFeManifestModel;
 begin
   Result:=Nil;
 
-  FFactory
-    .Query
-    .SQL(
-      TSQLNFeManifestUtil.GetSelectByNFeKey(
-        TNFeManifestModel
+  try
+    FFactory
+      .Query
+      .SQL(
+        TSQLNFeManifestUtil.GetSelectByNFeKey(
+          TNFeManifestModel
+        )
       )
-    )
-    .Param('ID_ENTERPRISE', AIDEnterprise)
-    .Param('NFE_KEY', ANFeManifestKey)
-    .Open;
+      .Param('ID_ENTERPRISE', AIDEnterprise)
+      .Param('NFE_KEY', ANFeManifestKey)
+      .Open;
 
-  if FFactory.Query.EOF then
-  begin
-    Exit;
+    if FFactory.Query.EOF then
+    begin
+      Exit;
+    end;
+
+    Result:=ReadNote;
+  finally
+    FFactory.Transaction.FinishRead;
   end;
-
-  Result:=ReadNote;
 end;
 
 function TNFeManifestRepository.IsCancelled(AIDEnterprise: Integer; const ANFeKey: String): Boolean;
 begin
-  FFactory
-    .Query
-    .SQL(
-      TSQLNFeManifestUtil.GetSelectCancellation
-    )
-    .Param('ID_ENTERPRISE', AIDEnterprise)
-    .Param('NFE_KEY', ANFeKey)
-    .Open;
+  try
+    FFactory
+      .Query
+      .SQL(
+        TSQLNFeManifestUtil.GetSelectCancellation
+      )
+      .Param('ID_ENTERPRISE', AIDEnterprise)
+      .Param('NFE_KEY', ANFeKey)
+      .Open;
 
-  Result:=FFactory.Query.FieldAsInteger('QUANTITY') > 0;
+    Result:=FFactory.Query.FieldAsInteger('QUANTITY') > 0;
+  finally
+    FFactory.Transaction.FinishRead;
+  end;
 end;
 
 procedure TNFeManifestRepository.Cancel(AIDEnterprise: Integer; const ANFeKey: String);

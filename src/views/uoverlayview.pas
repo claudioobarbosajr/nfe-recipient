@@ -30,7 +30,7 @@ implementation
 
 procedure TOverlayView.FormActivate(Sender: TObject);
 begin
-  CLose;
+  Close;
 end;
 
 end.

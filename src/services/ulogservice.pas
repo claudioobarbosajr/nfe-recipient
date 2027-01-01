@@ -16,11 +16,11 @@ type
   ILogger = interface
     ['{A1B2C3D4-E5F6-7890-1234-56789ABCDEF0}']
 
-    procedure Save(ALogType: TLogType; AMessage: String);
+    procedure Save(ALogType: TLogType; const AMessage: String);
 
   end;
 
-  { TSaveLogServiceTXT }
+  { TTextFileLogService }
 
   TTextFileLogService = class(TInterfacedObject, ILogger)
   private
@@ -30,7 +30,7 @@ type
 
   public
     constructor Create(AWriter: ILogWriter);
-    procedure Save(ALogType: TLogType; AMessage: String);
+    procedure Save(ALogType: TLogType; const AMessage: String);
 
   end;
 
@@ -39,7 +39,7 @@ implementation
 uses
   UDateUtil;
 
-{ TSaveLogServiceTXT }
+{ TTextFileLogService }
 
 function TTextFileLogService.GetFileName(ALogType: TLogType): String;
 var
@@ -61,10 +61,12 @@ end;
 
 constructor TTextFileLogService.Create(AWriter: ILogWriter);
 begin
+  inherited Create;
+
   FWriter:=AWriter;
 end;
 
-procedure TTextFileLogService.Save(ALogType: TLogType; AMessage: String);
+procedure TTextFileLogService.Save(ALogType: TLogType; const AMessage: String);
 var
   Path: String;
 begin

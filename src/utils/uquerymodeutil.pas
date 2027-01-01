@@ -1,11 +1,11 @@
-unit UQueryModeRules;
+unit UQueryModeUtil;
 
 {$mode ObjFPC}{$H+}
 
 interface
 
 uses
-  SysUtils, UFiscalRules;
+  SysUtils, UFiscalUtil;
 
 const
   PRODUCTION_WARNING = 'O programa passará a consultar as notas reais e a registrar na SEFAZ, automaticamente, a Ciência da ' +
@@ -21,23 +21,30 @@ type
     CertificateProblem: String;
   end;
 
-function SetIniValue(const AText, ASection, AKey, AValue: String): String;
+  { TQueryModeUtil }
 
-function EnvironmentValue(AEnvironment: TFiscalEnvironment): String;
+  TQueryModeUtil = class
+  public
+    class function SetIniValue(const AText, ASection, AKey, AValue: String): String;
 
-function ModeName(AEnvironment: TFiscalEnvironment): String;
-function ModeNote(AEnvironment: TFiscalEnvironment): String;
-function CurrentModeText(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+    class function EnvironmentValue(AEnvironment: TFiscalEnvironment): String;
 
-function EnterprisesProblem(const AEnterprises: TRegisteredEnterprises; AIsOpen: Boolean): String;
+    class function ModeName(AEnvironment: TFiscalEnvironment): String;
+    class function ModeNote(AEnvironment: TFiscalEnvironment): String;
+    class function CurrentModeText(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
 
-function IsSameMode(const ASession: TFiscalSession; const ACurrent: TFiscalConfig; ASelected: TFiscalEnvironment): Boolean;
+    class function EnterprisesProblem(const AEnterprises: TRegisteredEnterprises; AIsOpen: Boolean): String;
 
-function SavedText(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+    class function IsSameMode(const ASession: TFiscalSession; const ACurrent: TFiscalConfig; ASelected: TFiscalEnvironment): Boolean;
+
+    class function SavedText(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+  end;
 
 implementation
 
-function SetIniValue(const AText, ASection, AKey, AValue: String): String;
+{ TQueryModeUtil }
+
+class function TQueryModeUtil.SetIniValue(const AText, ASection, AKey, AValue: String): String;
 var
   EOL, Line: String;
   First, Last, Separator, InsertAt: Integer;
@@ -85,7 +92,9 @@ begin
 
       if (Separator > 0) and SameText(Trim(Copy(Line, 1, Separator - 1)), AKey) then
       begin
-        Exit(Copy(AText, 1, First + Separator - 1) + AValue + Copy(AText, Last, MaxInt));
+        Result:=Copy(AText, 1, First + Separator - 1) + AValue + Copy(AText, Last, MaxInt);
+
+        Exit;
       end;
     end;
 
@@ -94,7 +103,9 @@ begin
 
   if InsertAt > 0 then
   begin
-    Exit(Copy(AText, 1, InsertAt - 1) + EOL + AKey + '=' + AValue + Copy(AText, InsertAt, MaxInt));
+    Result:=Copy(AText, 1, InsertAt - 1) + EOL + AKey + '=' + AValue + Copy(AText, InsertAt, MaxInt);
+
+    Exit;
   end;
 
   Result:=AText;
@@ -107,17 +118,17 @@ begin
   Result:=Result + '[' + ASection + ']' + EOL + AKey + '=' + AValue + EOL;
 end;
 
-function EnvironmentValue(AEnvironment: TFiscalEnvironment): String;
+class function TQueryModeUtil.EnvironmentValue(AEnvironment: TFiscalEnvironment): String;
 begin
   case AEnvironment of
-    feHomologation: Result:='homologacao';
-    feProduction: Result:='producao';
+    feHomologation: Result:='homologation';
+    feProduction: Result:='production';
   else
     Result:='';
   end;
 end;
 
-function ModeName(AEnvironment: TFiscalEnvironment): String;
+class function TQueryModeUtil.ModeName(AEnvironment: TFiscalEnvironment): String;
 begin
   case AEnvironment of
     feHomologation: Result:='Homologação (testes)';
@@ -127,7 +138,7 @@ begin
   end;
 end;
 
-function ModeNote(AEnvironment: TFiscalEnvironment): String;
+class function TQueryModeUtil.ModeNote(AEnvironment: TFiscalEnvironment): String;
 begin
   case AEnvironment of
     feHomologation: Result:='Consulta o ambiente de testes da SEFAZ, sem valor fiscal. Usa outro banco: as notas de produção não ' +
@@ -139,11 +150,11 @@ begin
   end;
 end;
 
-function CurrentModeText(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+class function TQueryModeUtil.CurrentModeText(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
 begin
   Result:='Situação atual: ' + ModeName(ACurrent.Environment) + '.';
 
-  if (ACurrent.Environment <> feDisabled) and (QueryProblem(ASession, ACurrent) <> '') then
+  if (ACurrent.Environment <> feDisabled) and (TFiscalUtil.QueryProblem(ASession, ACurrent) <> '') then
   begin
     Result:=Result + ' Bloqueada até o programa ser reaberto.';
 
@@ -154,7 +165,7 @@ begin
   end;
 end;
 
-function EnterprisesProblem(const AEnterprises: TRegisteredEnterprises; AIsOpen: Boolean): String;
+class function TQueryModeUtil.EnterprisesProblem(const AEnterprises: TRegisteredEnterprises; AIsOpen: Boolean): String;
 begin
   Result:='';
 
@@ -165,7 +176,9 @@ begin
 
   if not AEnterprises.HasRegistration then
   begin
-    Exit('O banco ainda não tem o cadastro de empresas.');
+    Result:='O banco ainda não tem o cadastro de empresas.';
+
+    Exit;
   end;
 
   if AEnterprises.Active = 0 then
@@ -179,13 +192,15 @@ begin
 
   if AIsOpen then
   begin
-    Exit(Result + ' Confira em Menu, Empresas.');
+    Result:=Result + ' Confira em Menu, Empresas.';
+
+    Exit;
   end;
 
   Result:=Result + ' O cadastro de produção é separado: desligue a consulta, feche e abra o programa e confira em Menu, Empresas.';
 end;
 
-function IsSameMode(const ASession: TFiscalSession; const ACurrent: TFiscalConfig; ASelected: TFiscalEnvironment): Boolean;
+class function TQueryModeUtil.IsSameMode(const ASession: TFiscalSession; const ACurrent: TFiscalConfig; ASelected: TFiscalEnvironment): Boolean;
 begin
   Result:=ACurrent.Environment = ASelected;
 
@@ -195,7 +210,7 @@ begin
   end;
 end;
 
-function SavedText(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
+class function TQueryModeUtil.SavedText(const ASession: TFiscalSession; const ACurrent: TFiscalConfig): String;
 begin
   if ACurrent.Environment = feDisabled then
   begin
@@ -209,9 +224,11 @@ begin
     Exit;
   end;
 
-  if QueryProblem(ASession, ACurrent) = '' then
+  if TFiscalUtil.QueryProblem(ASession, ACurrent) = '' then
   begin
-    Exit('A consulta à SEFAZ está ligada em ' + ModeName(ACurrent.Environment) + '.');
+    Result:='A consulta à SEFAZ está ligada em ' + ModeName(ACurrent.Environment) + '.';
+
+    Exit;
   end;
 
   Result:='Feche e abra o programa para usar o ambiente ' + ModeName(ACurrent.Environment) +

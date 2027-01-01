@@ -33,7 +33,7 @@ type
     RejectionCode: Integer;
     RejectionText: String;
 
-    // Situação do lote e do evento de ciência; 0 no evento: lote sem evento.
+    // Status of the batch and of the acknowledgment event; 0 in the event: batch without event.
     EventReply: TSimulatedReply;
     BatchCStat: Integer;
     EventCStat: Integer;
@@ -105,7 +105,7 @@ begin
 
   Result.OnTransmit:=@Sefaz.Transmit;
 
-  // Segunda barreira: sem o evento, a conexão iria para uma porta fechada.
+  // Second barrier: without the event, the connection would go to a closed port.
   Result.Configuracoes.WebServices.ProxyHost:='127.0.0.1';
   Result.Configuracoes.WebServices.ProxyPort:='1';
 end;

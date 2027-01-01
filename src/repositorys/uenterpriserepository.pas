@@ -16,6 +16,7 @@ type
     procedure Update(AEnterprise: TEnterpriseModel);
     procedure UpdateRegistration(AEnterprise: TEnterpriseModel);
     procedure UpdateActive(AID: Integer; AActive: Boolean);
+    procedure Lock(AID: Integer);
 
     function HasRegistrationFields: Boolean;
 
@@ -39,6 +40,7 @@ type
     procedure Update(AEnterprise: TEnterpriseModel);
     procedure UpdateRegistration(AEnterprise: TEnterpriseModel);
     procedure UpdateActive(AID: Integer; AActive: Boolean);
+    procedure Lock(AID: Integer);
 
     function HasRegistrationFields: Boolean;
 
@@ -53,6 +55,8 @@ implementation
 
 constructor TEnterpriseRepository.Create(AFactory: IFirebirdFactory);
 begin
+  inherited Create;
+
   FFactory:=AFactory;
 end;
 
@@ -136,58 +140,81 @@ begin
     .ExecSQL;
 end;
 
-function TEnterpriseRepository.HasRegistrationFields: Boolean;
+procedure TEnterpriseRepository.Lock(AID: Integer);
 begin
   FFactory
     .Query
     .SQL(
-      TSQLEnterpriseUtil.GetRegistrationFields
+      TSQLEnterpriseUtil.GetLock
     )
+    .Param('ID', AID)
     .Open;
+end;
 
-  Result:=FFactory.Query.FieldAsInteger('QUANTITY') = 2;
+function TEnterpriseRepository.HasRegistrationFields: Boolean;
+begin
+  try
+    FFactory
+      .Query
+      .SQL(
+        TSQLEnterpriseUtil.GetRegistrationFields
+      )
+      .Open;
+
+    Result:=FFactory.Query.FieldAsInteger('QUANTITY') = 2;
+  finally
+    FFactory.Transaction.FinishRead;
+  end;
 end;
 
 function TEnterpriseRepository.FindByID(AID: LongInt): TEnterpriseModel;
 begin
-  Result:=nil;
+  Result:=Nil;
 
-  FFactory
-    .Query
-    .SQL(
-      TSQLGeneratorUtil.GetSelectByID(
-        TEnterpriseModel
+  try
+    FFactory
+      .Query
+      .SQL(
+        TSQLGeneratorUtil.GetSelectByID(
+          TEnterpriseModel
+        )
       )
-    )
-    .Param('ID', AID)
-    .Open;
+      .Param('ID', AID)
+      .Open;
 
-  if FFactory.Query.EOF then
-  begin
-    Exit;
+    if FFactory.Query.EOF then
+    begin
+      Exit;
+    end;
+
+    Result:=ReadEnterprise;
+  finally
+    FFactory.Transaction.FinishRead;
   end;
-
-  Result:=ReadEnterprise;
 end;
 
 function TEnterpriseRepository.FindAll: TEnterpriseList;
 begin
   Result:=TEnterpriseList.Create(True);
 
-  FFactory
-    .Query
-    .SQL(
-      TSQLGeneratorUtil.GetSelectAll(
-        TEnterpriseModel
+  try
+    FFactory
+      .Query
+      .SQL(
+        TSQLGeneratorUtil.GetSelectAll(
+          TEnterpriseModel
+        )
       )
-    )
-    .Open;
+      .Open;
 
-  while not FFactory.Query.EOF do
-  begin
-    Result.Add(ReadEnterprise);
+    while not FFactory.Query.EOF do
+    begin
+      Result.Add(ReadEnterprise);
 
-    FFactory.Query.Next;
+      FFactory.Query.Next;
+    end;
+  finally
+    FFactory.Transaction.FinishRead;
   end;
 end;
 

@@ -14,8 +14,8 @@ type
   IIniFileService = interface
     ['{90CAC68C-E0E3-4BF1-B125-47B739EF07F8}']
 
-    procedure WriteString(ASection, AKey, AValue: String);
-    function ReadString(ASection, AKey, AValue: String): String;
+    procedure WriteString(const ASection, AKey, AValue: String);
+    function ReadString(const ASection, AKey, AValue: String): String;
 
   end;
 
@@ -29,11 +29,11 @@ type
     function GetFileName: String;
 
   public
-    constructor Create(AFileName: String);
+    constructor Create(const AFileName: String);
     destructor Destroy; override;
 
-    procedure WriteString(ASection, AKey, AValue: String);
-    function ReadString(ASection, AKey, AValue: String): String;
+    procedure WriteString(const ASection, AKey, AValue: String);
+    function ReadString(const ASection, AKey, AValue: String): String;
 
   end;
 
@@ -49,7 +49,7 @@ begin
   Result:=TDirectoryUtil.GetDataPath+FFileName;
 end;
 
-constructor TIniFileService.Create(AFileName: String);
+constructor TIniFileService.Create(const AFileName: String);
 begin
   inherited Create;
 
@@ -64,12 +64,12 @@ begin
   inherited Destroy;
 end;
 
-procedure TIniFileService.WriteString(ASection, AKey, AValue: String);
+procedure TIniFileService.WriteString(const ASection, AKey, AValue: String);
 begin
   FIniFile.WriteString(ASection, AKey, AValue);
 end;
 
-function TIniFileService.ReadString(ASection, AKey, AValue: String): String;
+function TIniFileService.ReadString(const ASection, AKey, AValue: String): String;
 begin
   Result:=FIniFile.ReadString(ASection, AKey, AValue);
 end;

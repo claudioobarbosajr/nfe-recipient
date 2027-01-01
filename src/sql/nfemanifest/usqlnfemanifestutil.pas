@@ -14,7 +14,7 @@ type
   TSQLNFeManifestUtil = class
   public
     class function GetSelectByNFeKey(AClass: TPersistentClass): String;
-    class function GetSelectByEnterprise(AClass: TPersistentClass): String;
+    class function GetSelectSummaryByEnterprise: String;
     class function GetCountByEnterprise: String;
     class function GetSelectCancellation: String;
     class function GetInsertCancellation: String;
@@ -38,11 +38,25 @@ begin
     '    ID_ENTERPRISE = :ID_ENTERPRISE AND NFE_KEY = :NFE_KEY';
 end;
 
-class function TSQLNFeManifestUtil.GetSelectByEnterprise(AClass: TPersistentClass): String;
+class function TSQLNFeManifestUtil.GetSelectSummaryByEnterprise: String;
 begin
   Result:=
     'SELECT' + sLineBreak +
-    '    ' + TClassMetadataUtil.GetFieldsNamesWithID(AClass) + sLineBreak +
+    '    ID,' + sLineBreak +
+    '    ID_ENTERPRISE,' + sLineBreak +
+    '    NFE_KEY,' + sLineBreak +
+    '    SCHEMA_XML,' + sLineBreak +
+    '    ISSUE_DATE,' + sLineBreak +
+    '    ISSUER,' + sLineBreak +
+    '    TOTAL_VALUE,' + sLineBreak +
+    '    EVENT_STATUS,' + sLineBreak +
+    '    IS_CANCELLED,' + sLineBreak +
+    '    ACKNOWLEDGMENT_ATTEMPTS,' + sLineBreak +
+    '    ACKNOWLEDGMENT_REFUSALS,' + sLineBreak +
+    '    ACKNOWLEDGMENT_REFUSED,' + sLineBreak +
+    '    ACKNOWLEDGMENT_LAST_TRY,' + sLineBreak +
+    '    ACKNOWLEDGMENT_REASON,' + sLineBreak +
+    '    CASE WHEN (OCTET_LENGTH(ORIGINAL_XML) > 0) OR (OCTET_LENGTH(FULL_XML) > 0) THEN 1 ELSE 0 END AS HAS_XML' + sLineBreak +
     'FROM' + sLineBreak +
     '    NFE_MANIFEST' + sLineBreak +
     'WHERE' + sLineBreak +

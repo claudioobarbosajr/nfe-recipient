@@ -16,6 +16,7 @@ type
     class function GetRegistrationFields: String;
     class function GetUpdateRegistration: String;
     class function GetUpdateActive: String;
+    class function GetLock: String;
   end;
 
 implementation
@@ -35,7 +36,6 @@ end;
 
 class function TSQLEnterpriseUtil.GetUpdateRegistration: String;
 begin
-  // Sem NSU nem data: só a consulta à SEFAZ altera esses campos.
   Result:=
     'UPDATE' + sLineBreak +
     '    ENTERPRISE' + sLineBreak +
@@ -56,6 +56,18 @@ begin
     '    IS_ACTIVE = :IS_ACTIVE' + sLineBreak +
     'WHERE' + sLineBreak +
     '    ID = :ID';
+end;
+
+class function TSQLEnterpriseUtil.GetLock: String;
+begin
+  Result:=
+    'SELECT' + sLineBreak +
+    '    ID' + sLineBreak +
+    'FROM' + sLineBreak +
+    '    ENTERPRISE' + sLineBreak +
+    'WHERE' + sLineBreak +
+    '    ID = :ID' + sLineBreak +
+    'WITH LOCK';
 end;
 
 end.

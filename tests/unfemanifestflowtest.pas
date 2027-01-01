@@ -6,9 +6,28 @@ interface
 
 uses
   Classes, SysUtils, LCLType, fpcunit, testregistry, SQLDB, SQLScript, IBConnection, USimulatedSefaz, UFirebirdFactory, UIRepositoryProvider,
-    ULogService, UNFeManifestRules;
+    ULogService, UNFeManifestUtil;
 
 type
+
+  { TParallelQuery }
+
+  TParallelQuery = class(TThread)
+  private
+    FSefaz: TSimulatedSefaz;
+
+    procedure WaitForTheOther(Sender: TObject);
+
+  protected
+    procedure Execute; override;
+
+  public
+    Problem: String;
+    NewNotes: Integer;
+
+    constructor Create(ASefaz: TSimulatedSefaz);
+
+  end;
 
   { TNFeManifestFlowTest }
 
@@ -36,35 +55,42 @@ type
 
     function Query(AID: Integer): TManifestResult;
     procedure Release(AID: Integer);
-    procedure ReleaseCiencias;
+    procedure ReleaseAcknowledgments;
     procedure CheckCancelled(ANumber: Integer; AExpected: Boolean);
 
+    procedure CheckOpenTransactions(const AName: String; AExpected: Integer);
+    procedure CheckUpdate(const AName: String; AVersion: Integer; const AChanges: array of String);
+
+    procedure CheckBlockedService(ABatchCStat, AEventCStat: Integer);
     procedure CheckNSU(AID: Integer; const ALast, AMax: String);
     procedure CheckNothingSaved(const AResult: TManifestResult; const AProblem: String);
     procedure ChangeNSU(Sender: TObject);
+    procedure FailToDisconnect(Sender: TObject);
 
   protected
     procedure SetUp; override;
     procedure TearDown; override;
 
   published
-    procedure SummaryIsSavedAndCienciaRegistered;
+    procedure SummaryIsSavedAndAcknowledgmentRegistered;
     procedure FullXMLCompletesTheSummary;
-    procedure FullXMLWithoutSummaryNeedsNoCiencia;
+    procedure FullXMLWithoutSummaryNeedsNoAcknowledgment;
     procedure SummaryAndFullXMLTogether;
     procedure RepeatedSummaryKeepsTheFullXML;
     procedure EventsDoNotCreateNotes;
-    procedure CancelledNoteGetsNoCiencia;
+    procedure CancelledNoteGetsNoAcknowledgment;
     procedure CancellationBeforeTheNote;
-    procedure CancellationAfterTheCiencia;
+    procedure CancellationAfterTheAcknowledgment;
     procedure CancellationBySubstitution;
     procedure CancelledSituationInTheNote;
     procedure OtherEventsDoNotCancel;
     procedure FailureUndoesTheCancellation;
-    procedure RefusedCienciaIsNotSentAgain;
+    procedure RefusedAcknowledgmentIsNotSentAgain;
     procedure UnknownRefusalStopsAtTheThird;
     procedure OldTextXMLIsStillRead;
     procedure UpdateFromVersion2;
+    procedure UpdateFromVersion3;
+    procedure InterruptedUpdateContinues;
     procedure SignatureSurvivesTheDatabase;
     procedure NoDocumentsWaitsOneHour;
     procedure SeveralPages;
@@ -76,27 +102,37 @@ type
     procedure FailureOnANoteUndoesTheBatch;
     procedure FailureOnTheNSUUndoesTheBatch;
     procedure NSUChangedByAnotherQuery;
-    procedure CienciaRejectedIsTriedAgain;
-    procedure CienciaBatchRejected;
-    procedure CienciaWithoutReply;
-    procedure CienciaAlreadyRegistered;
-    procedure CienciaAcceptedButNotSaved;
+    procedure AcknowledgmentRejectedIsTriedAgain;
+    procedure AcknowledgmentBatchRejected;
+    procedure AcknowledgmentWithoutReply;
+    procedure AcknowledgmentsStopWhenTheServiceIsBlocked;
+    procedure AcknowledgmentsContinueAfterOneRefusal;
+    procedure AcknowledgmentAlreadyRegistered;
+    procedure AcknowledgmentAcceptedButNotSaved;
     procedure OldNoteIsTriedOnce;
+    procedure TwoQueriesAtTheSameTimeDoNotRepeatNotes;
     procedure TwoEnterprisesDoNotMix;
     procedure CertificateOfAnotherEnterprise;
+    procedure MissingPfxFileBlocksOnlyWhoUsesIt;
+    procedure SessionUsesTheDefaultDatabase;
     procedure InactiveEnterprise;
     procedure SpecialCharacters;
     procedure FullXMLIsNotChanged;
     procedure AlphanumericIssuer;
     procedure OnlyHomologationAddresses;
+    procedure SummaryDoesNotBringTheXML;
+    procedure ReadingLeavesNoOpenTransaction;
+    procedure ReadingKeepsTheStartedTransaction;
+    procedure DisconnectErrorGoesToTheLog;
+    procedure InsertDoesNotLoseMemory;
 
   end;
 
 implementation
 
 uses
-  DateUtils, ACBrNFe, ACBrDFeSSL, UEnterpriseModel, UFiscalRules, UNFeManifestModel, UTextFileService, USecureSettings, UDirectoryUtil,
-    UFirebirdConnectionService, USetupRules, USetupService;
+  DateUtils, FileUtil, ACBrNFe, ACBrDFeSSL, UEnterpriseModel, UFiscalUtil, UNFeManifestModel, UTextFileService, USecureSettingsUtil, UDirectoryUtil,
+    UFirebirdConnectionService, USetupUtil, USetupService, UCertificateService;
 
 const
   CNPJ_A = '11222333000181';
@@ -104,9 +140,12 @@ const
 
   ISSUER_CNPJ = '11222333000262';
 
-  TEST_PASSWORD = 'teste-ficticio';
+  TEST_PASSWORD = 'fictitious-test';
 
-  FAILURE = 'falha simulada';
+  VERSION_3_VALUES = 'UPDATE NFE_MANIFEST SET CIENCIA_ATTEMPTS = 4, CIENCIA_REFUSALS = 3, CIENCIA_REFUSED = 1, ' +
+    'CIENCIA_LAST_TRY = ''2026-12-24'', CIENCIA_REASON = ''596 - Prazo n'' || ASCII_CHAR(227) || ''o aceito'' WHERE NFE_KEY = ''B''';
+
+  FAILURE = 'simulated failure';
 
   FAILURE_POINTS: array[0..3] of String = (
     'CREATE TABLE TEST_FAILURE (POINT VARCHAR(60) NOT NULL)',
@@ -120,10 +159,11 @@ const
 
 var
   DatabaseCreated: Boolean = False;
+  ParallelWaiting: LongInt = 0;
 
 function DatabaseName: String;
 begin
-  Result:=TDirectoryUtil.GetAppPath + 'simulacao.fdb';
+  Result:=TDirectoryUtil.GetAppPath + 'simulation.fdb';
 end;
 
 function NFeKey(ANumber: Integer; const AIssuerCNPJ: String = ISSUER_CNPJ): String;
@@ -169,6 +209,79 @@ begin
     '<det nItem="1"><prod><xProd>CÔMODA &lt;TESTE&gt; 1/2"</xProd></prod></det>' +
     '<total><ICMSTot><vNF>1234.56</vNF></ICMSTot></total></infNFe></NFe><protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><chNFe>' +
     NFeKey(ANumber) + '</chNFe><cStat>100</cStat></infProt></protNFe></nfeProc>';
+end;
+
+function RunQuery(AID: Integer; ARepository: IRepositoryProvider; ASefaz: TSimulatedSefaz; ALogger: ILogger): TManifestResult;
+var
+  Enterprise: TEnterpriseModel;
+  Service: TSimulatedManifestService;
+  Config: TFiscalConfig;
+begin
+  Config:=Default(TFiscalConfig);
+  Config.Environment:=feHomologation;
+  Config.UF:='SP';
+  Config.TimeoutMS:=1000;
+
+  Service:=Nil;
+  Enterprise:=ARepository.Enterprise.FindByID(AID);
+  try
+    Service:=TSimulatedManifestService.Create(Enterprise, ARepository, ALogger, Config);
+    Service.Sefaz:=ASefaz;
+
+    Result:=Service.ManifestDistCheck;
+  finally
+    Service.Free;
+    Enterprise.Free;
+  end;
+end;
+
+{ TParallelQuery }
+
+constructor TParallelQuery.Create(ASefaz: TSimulatedSefaz);
+begin
+  inherited Create(True);
+
+  FSefaz:=ASefaz;
+  FSefaz.BeforeReply:=@WaitForTheOther;
+end;
+
+procedure TParallelQuery.WaitForTheOther(Sender: TObject);
+var
+  I: Integer;
+begin
+  InterlockedIncrement(ParallelWaiting);
+
+  for I:=1 to 1000 do
+  begin
+    if ParallelWaiting >= 2 then
+    begin
+      Break;
+    end;
+
+    Sleep(10);
+  end;
+end;
+
+procedure TParallelQuery.Execute;
+var
+  Repository: IRepositoryProvider;
+  Logger: ILogger;
+  ManifestResult: TManifestResult;
+begin
+  try
+    Logger:=TTextFileLogService.Create(TTextFileService.Create);
+    Repository:=TRepositoryProvider.Create(TFirebirdFactory.Create(Logger, DatabaseName));
+
+    ManifestResult:=RunQuery(1, Repository, FSefaz, Logger);
+
+    Problem:=ManifestResult.Problem;
+    NewNotes:=ManifestResult.NewNotes;
+  except
+    on E:Exception do
+    begin
+      Problem:=E.ClassName + ': ' + E.Message;
+    end;
+  end;
 end;
 
 { TNFeManifestFlowTest }
@@ -242,13 +355,14 @@ begin
   else
   begin
     FConnection.HostName:='localhost';
-    FConnection.UserName:=ReadSecret('dbuser');
-    FConnection.Password:=ReadSecret('dbpass');
+    FConnection.Port:=IB_DEFAULT_PORT;
+    FConnection.UserName:=TSecureSettingsUtil.ReadSecret('dbuser');
+    FConnection.Password:=TSecureSettingsUtil.ReadSecret('dbpass');
   end;
 
   if not DatabaseCreated then
   begin
-    AssertFalse('já existe um banco na pasta do teste', FileExists(DatabaseName));
+    AssertFalse('there is already a database in the test folder', FileExists(DatabaseName));
 
     CreateDatabase;
     FConnection.Open;
@@ -258,8 +372,8 @@ begin
       Execute(Statement);
     end;
 
-    WriteSecret('pfx-' + CNPJ_A, TEST_PASSWORD);
-    WriteSecret('pfx-' + CNPJ_B, TEST_PASSWORD);
+    TSecureSettingsUtil.WriteSecret('pfx-' + CNPJ_A, TEST_PASSWORD);
+    TSecureSettingsUtil.WriteSecret('pfx-' + CNPJ_B, TEST_PASSWORD);
 
     DatabaseCreated:=True;
   end;
@@ -302,27 +416,8 @@ begin
 end;
 
 function TNFeManifestFlowTest.Query(AID: Integer): TManifestResult;
-var
-  Enterprise: TEnterpriseModel;
-  Service: TSimulatedManifestService;
-  Config: TFiscalConfig;
 begin
-  Config:=Default(TFiscalConfig);
-  Config.Environment:=feHomologation;
-  Config.UF:='SP';
-  Config.TimeoutMS:=1000;
-
-  Service:=Nil;
-  Enterprise:=FRepository.Enterprise.FindByID(AID);
-  try
-    Service:=TSimulatedManifestService.Create(Enterprise, FRepository, FLogger, Config);
-    Service.Sefaz:=FSefaz;
-
-    Result:=Service.ManifestDistCheck;
-  finally
-    Service.Free;
-    Enterprise.Free;
-  end;
+  Result:=RunQuery(AID, FRepository, FSefaz, FLogger);
 end;
 
 procedure TNFeManifestFlowTest.Release(AID: Integer);
@@ -330,29 +425,29 @@ begin
   Execute('UPDATE ENTERPRISE SET LAST_DATE_TIME = CURRENT_TIMESTAMP - 0.1 WHERE ID = ' + IntToStr(AID));
 end;
 
-procedure TNFeManifestFlowTest.ReleaseCiencias;
+procedure TNFeManifestFlowTest.ReleaseAcknowledgments;
 begin
-  Execute('UPDATE NFE_MANIFEST SET CIENCIA_LAST_TRY = CURRENT_TIMESTAMP - 0.1');
+  Execute('UPDATE NFE_MANIFEST SET ACKNOWLEDGMENT_LAST_TRY = CURRENT_TIMESTAMP - 0.1');
 end;
 
 procedure TNFeManifestFlowTest.CheckCancelled(ANumber: Integer; AExpected: Boolean);
 begin
-  AssertEquals('nota ' + IntToStr(ANumber) + ' cancelada', Ord(AExpected),
+  AssertEquals('note ' + IntToStr(ANumber) + ' cancelled', Ord(AExpected),
     Count('NFE_MANIFEST WHERE ID_ENTERPRISE = 1 AND IS_CANCELLED = 1 AND NFE_KEY = ''' + NFeKey(ANumber) + ''''));
 end;
 
 procedure TNFeManifestFlowTest.CheckNSU(AID: Integer; const ALast, AMax: String);
 begin
-  AssertEquals('último NSU', ALast, Value('SELECT LAST_RETURN_NSU FROM ENTERPRISE WHERE ID = ' + IntToStr(AID)));
-  AssertEquals('maior NSU', AMax, Value('SELECT MAX_RETURN_NSU FROM ENTERPRISE WHERE ID = ' + IntToStr(AID)));
+  AssertEquals('last NSU', ALast, Value('SELECT LAST_RETURN_NSU FROM ENTERPRISE WHERE ID = ' + IntToStr(AID)));
+  AssertEquals('max NSU', AMax, Value('SELECT MAX_RETURN_NSU FROM ENTERPRISE WHERE ID = ' + IntToStr(AID)));
 end;
 
 procedure TNFeManifestFlowTest.CheckNothingSaved(const AResult: TManifestResult; const AProblem: String);
 begin
-  AssertTrue('avisa o problema: ' + AResult.Problem, Pos(AProblem, AResult.Problem) > 0);
-  AssertEquals('notas novas', 0, AResult.NewNotes);
-  AssertEquals('notas no banco', 0, Count('NFE_MANIFEST'));
-  AssertEquals('ciências enviadas', 0, FSefaz.Events.Count);
+  AssertTrue('reports the problem: ' + AResult.Problem, Pos(AProblem, AResult.Problem) > 0);
+  AssertEquals('new notes', 0, AResult.NewNotes);
+  AssertEquals('notes in the database', 0, Count('NFE_MANIFEST'));
+  AssertEquals('acknowledgments sent', 0, FSefaz.Events.Count);
   CheckNSU(1, '000000000000000', '000000000000000');
 end;
 
@@ -361,7 +456,14 @@ begin
   Execute('UPDATE ENTERPRISE SET LAST_RETURN_NSU = ''000000000000009'' WHERE ID = 1');
 end;
 
-procedure TNFeManifestFlowTest.SummaryIsSavedAndCienciaRegistered;
+procedure TNFeManifestFlowTest.FailToDisconnect(Sender: TObject);
+begin
+  (Sender as TIBConnection).BeforeDisconnect:=Nil;
+
+  raise Exception.Create(FAILURE);
+end;
+
+procedure TNFeManifestFlowTest.SummaryIsSavedAndAcknowledgmentRegistered;
 var
   ManifestResult: TManifestResult;
   Note: TNFeManifestModel;
@@ -379,7 +481,7 @@ begin
   AssertEquals(0, ManifestResult.Failed);
   CheckNSU(1, '000000000000009', '000000000000009');
 
-  AssertEquals('pedido', CNPJ_A + '=000000000000000', Trim(FSefaz.Distributions.Text));
+  AssertEquals('request', CNPJ_A + '=000000000000000', Trim(FSefaz.Distributions.Text));
 
   Note:=FRepository.NFeManifest.FindByNFeKey(1, NFeKey(1));
   try
@@ -387,7 +489,7 @@ begin
     AssertEquals('CIÊNCIA DA OPERAÇÃO', Note.EventStatus);
     AssertEquals('', Note.XML);
     AssertEquals(1234.56, Note.TotalValue, 0.001);
-    AssertTrue('emissão', Abs(Now - 1 - Note.IssueDate) < 1 / 1440);
+    AssertTrue('issue date', Abs(Now - 1 - Note.IssueDate) < 1 / 1440);
   finally
     Note.Free;
   end;
@@ -405,14 +507,14 @@ begin
   ManifestResult:=Query(1);
 
   AssertEquals('', ManifestResult.Problem);
-  AssertEquals('não é nota nova', 0, ManifestResult.NewNotes);
-  AssertEquals('sem duplicar', 1, Count('NFE_MANIFEST'));
+  AssertEquals('not a new note', 0, ManifestResult.NewNotes);
+  AssertEquals('not duplicated', 1, Count('NFE_MANIFEST'));
   AssertEquals(1, Count('NFE_MANIFEST WHERE OCTET_LENGTH(ORIGINAL_XML) > 0 AND CHAR_LENGTH(EVENT_STATUS) = 19'));
-  AssertEquals('uma ciência só', 1, FSefaz.Events.Count);
-  AssertEquals('pede a partir do último', CNPJ_A + '=000000000000001', FSefaz.Distributions[1]);
+  AssertEquals('only one acknowledgment', 1, FSefaz.Events.Count);
+  AssertEquals('asks from the last one', CNPJ_A + '=000000000000001', FSefaz.Distributions[1]);
 end;
 
-procedure TNFeManifestFlowTest.FullXMLWithoutSummaryNeedsNoCiencia;
+procedure TNFeManifestFlowTest.FullXMLWithoutSummaryNeedsNoAcknowledgment;
 begin
   AddFull(CNPJ_A, 1, 1);
 
@@ -428,7 +530,7 @@ begin
 
   AssertEquals(1, Query(1).NewNotes);
   AssertEquals(1, Count('NFE_MANIFEST WHERE OCTET_LENGTH(ORIGINAL_XML) > 0'));
-  AssertEquals('XML já chegou', 0, FSefaz.Events.Count);
+  AssertEquals('XML already arrived', 0, FSefaz.Events.Count);
 end;
 
 procedure TNFeManifestFlowTest.RepeatedSummaryKeepsTheFullXML;
@@ -468,17 +570,17 @@ begin
 
   AssertEquals('', ManifestResult.Problem);
   AssertEquals(0, Count('NFE_MANIFEST'));
-  AssertEquals('aviso guardado uma vez', 1, Count('NFE_CANCELLATION'));
+  AssertEquals('notice kept once', 1, Count('NFE_CANCELLATION'));
   CheckNSU(1, '000000000000002', '000000000000002');
 end;
 
-procedure TNFeManifestFlowTest.CancelledNoteGetsNoCiencia;
+procedure TNFeManifestFlowTest.CancelledNoteGetsNoAcknowledgment;
 begin
   AddSummary(CNPJ_A, 1, 1);
   AddEventSummary(2, 1, '110111');
 
   AssertEquals('', Query(1).Problem);
-  AssertEquals('ciências enviadas', 0, FSefaz.Events.Count);
+  AssertEquals('acknowledgments sent', 0, FSefaz.Events.Count);
   CheckCancelled(1, True);
 end;
 
@@ -495,7 +597,7 @@ begin
   CheckCancelled(1, True);
 end;
 
-procedure TNFeManifestFlowTest.CancellationAfterTheCiencia;
+procedure TNFeManifestFlowTest.CancellationAfterTheAcknowledgment;
 var
   XML: String;
 begin
@@ -515,9 +617,9 @@ begin
 
   CheckCancelled(1, True);
   CheckCancelled(2, False);
-  AssertEquals('continua uma nota', 2, Count('NFE_MANIFEST'));
-  AssertTrue('XML mantido', (XML <> '') and (XML = SavedXML(1)));
-  AssertEquals('ciência da outra mantida', 1, Count('NFE_MANIFEST WHERE EVENT_STATUS <> '''''));
+  AssertEquals('still one note', 2, Count('NFE_MANIFEST'));
+  AssertTrue('XML kept', (XML <> '') and (XML = SavedXML(1)));
+  AssertEquals('acknowledgment of the other one kept', 1, Count('NFE_MANIFEST WHERE EVENT_STATUS <> '''''));
 end;
 
 procedure TNFeManifestFlowTest.CancellationBySubstitution;
@@ -563,8 +665,8 @@ begin
 
   CheckCancelled(1, False);
   CheckCancelled(2, False);
-  AssertEquals('na empresa B', 1, Count('NFE_MANIFEST WHERE ID_ENTERPRISE = 2 AND IS_CANCELLED = 1'));
-  AssertEquals('ciências da A', 2, FSefaz.Events.Count);
+  AssertEquals('in enterprise B', 1, Count('NFE_MANIFEST WHERE ID_ENTERPRISE = 2 AND IS_CANCELLED = 1'));
+  AssertEquals('acknowledgments of A', 2, FSefaz.Events.Count);
 end;
 
 procedure TNFeManifestFlowTest.FailureUndoesTheCancellation;
@@ -581,7 +683,7 @@ begin
   AssertEquals(1, Count('NFE_CANCELLATION'));
 end;
 
-procedure TNFeManifestFlowTest.RefusedCienciaIsNotSentAgain;
+procedure TNFeManifestFlowTest.RefusedAcknowledgmentIsNotSentAgain;
 var
   ManifestResult: TManifestResult;
 begin
@@ -589,17 +691,17 @@ begin
   FSefaz.EventCStat:=596;
 
   ManifestResult:=Query(1);
-  AssertEquals('sem ciência', 0, ManifestResult.Registered);
-  AssertEquals('recusada', 1, ManifestResult.Refused);
-  AssertEquals('596 - Situacao do evento', ManifestResult.CienciaReason);
+  AssertEquals('no acknowledgment', 0, ManifestResult.Registered);
+  AssertEquals('refused', 1, ManifestResult.Refused);
+  AssertEquals('596 - Situacao do evento', ManifestResult.AcknowledgmentReason);
 
-  ReleaseCiencias;
+  ReleaseAcknowledgments;
   Query(1);
-  ReleaseCiencias;
+  ReleaseAcknowledgments;
   Query(1);
 
-  AssertEquals('envios', 1, FSefaz.Events.Count);
-  AssertEquals(1, Count('NFE_MANIFEST WHERE CIENCIA_ATTEMPTS = 1 AND CIENCIA_REFUSED = 1 AND CIENCIA_REASON = ''596 - Situacao do evento'''));
+  AssertEquals('sent', 1, FSefaz.Events.Count);
+  AssertEquals(1, Count('NFE_MANIFEST WHERE ACKNOWLEDGMENT_ATTEMPTS = 1 AND ACKNOWLEDGMENT_REFUSED = 1 AND ACKNOWLEDGMENT_REASON = ''596 - Situacao do evento'''));
 end;
 
 procedure TNFeManifestFlowTest.UnknownRefusalStopsAtTheThird;
@@ -614,32 +716,39 @@ begin
 
   for I:=1 to 6 do
   begin
-    ReleaseCiencias;
+    ReleaseAcknowledgments;
     Query(1);
   end;
 
-  AssertEquals('envios', 4, FSefaz.Events.Count);
-  AssertEquals(1, Count('NFE_MANIFEST WHERE CIENCIA_ATTEMPTS = 4 AND CIENCIA_REFUSALS = 3 AND CIENCIA_REFUSED = 1'));
+  AssertEquals('sent', 4, FSefaz.Events.Count);
+  AssertEquals(1, Count('NFE_MANIFEST WHERE ACKNOWLEDGMENT_ATTEMPTS = 4 AND ACKNOWLEDGMENT_REFUSALS = 3 AND ACKNOWLEDGMENT_REFUSED = 1'));
 end;
 
 procedure TNFeManifestFlowTest.OldTextXMLIsStillRead;
 begin
   AddSummary(CNPJ_A, 1, 1);
   Query(1);
-  Execute('UPDATE NFE_MANIFEST SET FULL_XML = ''<nfeProc>antigo</nfeProc>'', EVENT_STATUS = ''''');
+  Execute('UPDATE NFE_MANIFEST SET FULL_XML = ''<nfeProc>old</nfeProc>'', EVENT_STATUS = ''''');
 
-  AssertEquals('<nfeProc>antigo</nfeProc>', SavedXML(1));
+  AssertEquals('<nfeProc>old</nfeProc>', SavedXML(1));
 
   AddFull(CNPJ_A, 2, 1);
   Release(1);
-  ReleaseCiencias;
+  ReleaseAcknowledgments;
   Query(1);
 
-  AssertEquals('não troca o que já tem', '<nfeProc>antigo</nfeProc>', SavedXML(1));
-  AssertEquals('já tem XML: sem ciência', 1, FSefaz.Events.Count);
+  AssertEquals('does not replace what it has', '<nfeProc>old</nfeProc>', SavedXML(1));
+  AssertEquals('has XML: no acknowledgment', 1, FSefaz.Events.Count);
 end;
 
-procedure TNFeManifestFlowTest.UpdateFromVersion2;
+procedure TNFeManifestFlowTest.CheckOpenTransactions(const AName: String; AExpected: Integer);
+begin
+  AssertEquals('open transactions after ' + AName, AExpected, Count(
+    'MON$TRANSACTIONS T JOIN MON$ATTACHMENTS A ON A.MON$ATTACHMENT_ID = T.MON$ATTACHMENT_ID ' +
+    'WHERE T.MON$ATTACHMENT_ID <> CURRENT_CONNECTION AND A.MON$USER = ''SYSDBA'' AND A.MON$SYSTEM_FLAG = 0'));
+end;
+
+procedure TNFeManifestFlowTest.CheckUpdate(const AName: String; AVersion: Integer; const AChanges: array of String);
 var
   Service: ISetupService;
   Access: TDatabaseAccess;
@@ -649,18 +758,20 @@ var
   Resource: TResourceStream;
   Repository: IRepositoryProvider;
   Notes: TNFeManifestList;
-  Backup, Problem: String;
+  Note: TNFeManifestModel;
+  Backup, Change: String;
 begin
   Service:=TSetupService.Create;
   Access:=DatabaseAccess;
-  Access.DatabaseName:=TDirectoryUtil.GetAppPath + 'versao2.fdb';
+  Access.DatabaseName:=TDirectoryUtil.GetAppPath + AName + '.fdb';
 
   Connection:=TIBConnection.Create(Nil);
   Transaction:=TSQLTransaction.Create(Nil);
   Script:=TSQLScript.Create(Nil);
-  Resource:=TResourceStream.Create(HInstance, 'BANCO_VERSAO_2', RT_RCDATA);
+  Resource:=TResourceStream.Create(HInstance, 'DATABASE_VERSION_' + IntToStr(AVersion), RT_RCDATA);
   try
     Connection.HostName:=FConnection.HostName;
+    Connection.Port:=FConnection.Port;
     Connection.UserName:=FConnection.UserName;
     Connection.Password:=FConnection.Password;
     Connection.CharSet:='WIN1252';
@@ -679,6 +790,13 @@ begin
     Script.Script.Add('INSERT INTO NFE_MANIFEST (ID_ENTERPRISE, NFE_KEY, FULL_XML, TOTAL_VALUE, EVENT_STATUS) VALUES (1, ''A'', ''<nfeProc/>'', 1, ''OK'');');
     Script.Script.Add('INSERT INTO NFE_MANIFEST (ID_ENTERPRISE, NFE_KEY, TOTAL_VALUE) VALUES (1, ''B'', 2);');
     Script.Script.Add('COMMIT;');
+
+    for Change in AChanges do
+    begin
+      Script.Script.Add(Change + ';');
+      Script.Script.Add('COMMIT;');
+    end;
+
     Script.Execute;
   finally
     Resource.Free;
@@ -687,51 +805,79 @@ begin
     Connection.Free;
   end;
 
-  AssertEquals('versão antes', 2, Service.CheckDatabase(Access).Version);
+  AssertEquals('version before', AVersion, Service.CheckDatabase(Access).Version);
 
-  Backup:='';
-  Problem:='';
-  try
-    Backup:=Service.UpdateDatabase(Access);
-  except
-    on E:Exception do
-    begin
-      Problem:=E.Message;
-    end;
-  end;
+  Backup:=Service.UpdateDatabase(Access);
 
-  if not Access.Embedded then
-  begin
-    AssertTrue('com servidor, só avisa: ' + Problem, Pos('atualizar-banco.sql', Problem) > 0);
-    AssertEquals('nada muda', 2, Service.CheckDatabase(Access).Version);
-
-    Exit;
-  end;
-
-  AssertEquals('', Problem);
-  AssertEquals('versão depois', 3, Service.CheckDatabase(Access).Version);
-  AssertEquals('segunda vez: nada a fazer', '', Service.UpdateDatabase(Access));
+  AssertEquals('version after', 4, Service.CheckDatabase(Access).Version);
+  AssertEquals('second time: nothing to do', '', Service.UpdateDatabase(Access));
 
   Repository:=TRepositoryProvider.Create(TFirebirdFactory.Create(FLogger, Access.DatabaseName));
-  Notes:=Repository.NFeManifest.FindByEnterprise(1);
+  Note:=Repository.NFeManifest.FindByNFeKey(1, 'A');
+  try
+    AssertEquals('<nfeProc/>', Note.XML);
+
+    Note.OriginalXML:='<x/>';
+    Repository.StartTransaction;
+    Repository.NFeManifest.Update(Note);
+    Repository.Commit;
+  finally
+    Note.Free;
+  end;
+
+  Notes:=Repository.NFeManifest.FindSummaryByEnterprise(1);
   try
     AssertEquals(2, Notes.Count);
-    AssertEquals('<nfeProc/>', Notes[0].XML);
+    AssertTrue('first note has the XML', Notes[0].HasXML);
+    AssertEquals('XML is not in the summary', '', Notes[0].XML);
     AssertEquals('OK', Notes[0].EventStatus);
-    AssertEquals('', Notes[1].XML);
-    AssertEquals(0, Notes[1].CienciaAttempts);
+    AssertEquals(0, Notes[0].AcknowledgmentAttempts);
+    AssertFalse('second note has no XML', Notes[1].HasXML);
 
-    Notes[1].OriginalXML:='<x/>';
-    Repository.StartTransaction;
-    Repository.NFeManifest.Update(Notes[1]);
-    Repository.Commit;
+    if Length(AChanges) = 0 then
+    begin
+      AssertEquals(0, Notes[1].AcknowledgmentAttempts);
+    end
+    else
+    begin
+      AssertEquals('attempts', 4, Notes[1].AcknowledgmentAttempts);
+      AssertEquals('refusals', 3, Notes[1].AcknowledgmentRefusals);
+      AssertEquals('refused', 1, Notes[1].AcknowledgmentRefused);
+      AssertEquals('last try', EncodeDate(2026, 12, 24), Notes[1].AcknowledgmentLastTry, 0.00001);
+      AssertEquals('reason', '596 - Prazo não aceito', Notes[1].AcknowledgmentReason);
+    end;
+
   finally
     Notes.Free;
   end;
 
+  if not Access.Embedded then
+  begin
+    AssertTrue('backup on the server: ' + Backup, Pos('-before-version-4-', Backup) > 0);
+    AssertTrue('backup file', FileExists(Backup));
+
+    Exit;
+  end;
+
   Access.DatabaseName:=Backup;
-  AssertEquals('versão da cópia', 2, Service.CheckDatabase(Access).Version);
-  AssertEquals('notas da cópia', 2, Service.CheckDatabase(Access).Notes);
+  AssertEquals('version of the backup', AVersion, Service.CheckDatabase(Access).Version);
+  AssertEquals('notes of the backup', 2, Service.CheckDatabase(Access).Notes);
+end;
+
+procedure TNFeManifestFlowTest.UpdateFromVersion2;
+begin
+  CheckUpdate('version2', 2, []);
+end;
+
+procedure TNFeManifestFlowTest.UpdateFromVersion3;
+begin
+  CheckUpdate('version3', 3, [VERSION_3_VALUES]);
+end;
+
+procedure TNFeManifestFlowTest.InterruptedUpdateContinues;
+begin
+  CheckUpdate('version3-interrupted', 3, [VERSION_3_VALUES,
+    'ALTER TABLE NFE_MANIFEST ALTER COLUMN CIENCIA_ATTEMPTS TO ACKNOWLEDGMENT_ATTEMPTS']);
 end;
 
 function TNFeManifestFlowTest.Sign(const AXML: String): String;
@@ -764,7 +910,7 @@ begin
 
     if not ACBrNFe.SSL.VerificarAssinatura(AXML, Result, 'infNFe') and (Result = '') then
     begin
-      Result:='assinatura inválida';
+      Result:='invalid signature';
     end;
   finally
     ACBrNFe.Free;
@@ -793,13 +939,13 @@ begin
   Signed:=Copy(Signed, Pos('<NFe', Signed), MaxInt);
   XML:='<?xml version="1.0"  encoding="UTF-8"?>' + #10 + StringReplace(XML, Note, Signed, []) + #10;
 
-  AssertEquals('assinatura do XML enviado', '', SignatureProblem(XML));
+  AssertEquals('signature of the sent XML', '', SignatureProblem(XML));
 
   FSefaz.Add(CNPJ_A, 1, 'procNFe_v4.00.xsd', XML);
   AssertEquals('', Query(1).Problem);
 
-  AssertEquals('assinatura do XML gravado', '', SignatureProblem(SavedXML(1)));
-  AssertTrue('mesmos bytes', XML = SavedXML(1));
+  AssertEquals('signature of the saved XML', '', SignatureProblem(SavedXML(1)));
+  AssertTrue('same bytes', XML = SavedXML(1));
 end;
 
 procedure TNFeManifestFlowTest.NoDocumentsWaitsOneHour;
@@ -810,11 +956,11 @@ begin
 
   AssertEquals('', ManifestResult.Problem);
   AssertTrue(ManifestResult.Queried);
-  AssertTrue('espera 1 hora', Abs(ManifestResult.NextQuery - IncHour(Now)) < 1 / 1440);
+  AssertTrue('waits 1 hour', Abs(ManifestResult.NextQuery - IncHour(Now)) < 1 / 1440);
 
   ManifestResult:=Query(1);
 
-  AssertFalse('não consulta antes da hora', ManifestResult.Queried);
+  AssertFalse('does not query before the time', ManifestResult.Queried);
   AssertEquals(1, FSefaz.Distributions.Count);
 end;
 
@@ -831,7 +977,7 @@ begin
   ManifestResult:=Query(1);
   AssertEquals(50, ManifestResult.NewNotes);
   AssertTrue(ManifestResult.HasMore);
-  AssertEquals('sem espera', 0, ManifestResult.NextQuery, 0);
+  AssertEquals('no wait', 0, ManifestResult.NextQuery, 0);
   CheckNSU(1, '000000000000050', '000000000000120');
 
   ManifestResult:=Query(1);
@@ -841,11 +987,11 @@ begin
   ManifestResult:=Query(1);
   AssertEquals(20, ManifestResult.NewNotes);
   AssertFalse(ManifestResult.HasMore);
-  AssertTrue('espera no fim', ManifestResult.NextQuery > 0);
+  AssertTrue('waits at the end', ManifestResult.NextQuery > 0);
   CheckNSU(1, '000000000000120', '000000000000120');
 
-  AssertEquals('todas', 120, Count('NFE_MANIFEST'));
-  AssertEquals('sem repetir', '120', Value('SELECT COUNT(DISTINCT NFE_KEY) FROM NFE_MANIFEST'));
+  AssertEquals('all', 120, Count('NFE_MANIFEST'));
+  AssertEquals('no repeats', '120', Value('SELECT COUNT(DISTINCT NFE_KEY) FROM NFE_MANIFEST'));
 end;
 
 procedure TNFeManifestFlowTest.Rejection593SavesNothing;
@@ -860,9 +1006,9 @@ begin
   ManifestResult:=Query(1);
 
   CheckNothingSaved(ManifestResult, 'Rejeição 593: CNPJ-Base');
-  AssertEquals('sem espera', 0, ManifestResult.NextQuery, 0);
+  AssertEquals('no wait', 0, ManifestResult.NextQuery, 0);
 
-  AssertEquals('corrigido, consulta de novo', 1, Query(1).NewNotes);
+  AssertEquals('once fixed, queries again', 1, Query(1).NewNotes);
 end;
 
 procedure TNFeManifestFlowTest.Rejection656Waits;
@@ -877,11 +1023,11 @@ begin
   ManifestResult:=Query(1);
 
   CheckNothingSaved(ManifestResult, 'Rejeição 656: Consumo Indevido');
-  AssertTrue('espera', ManifestResult.NextQuery > IncMinute(Now, 58));
-  AssertFalse('não insiste', Query(1).Queried);
+  AssertTrue('waits', ManifestResult.NextQuery > IncMinute(Now, 58));
+  AssertFalse('does not insist', Query(1).Queried);
 
   Release(1);
-  AssertEquals('depois da espera', 1, Query(1).NewNotes);
+  AssertEquals('after the wait', 1, Query(1).NewNotes);
 end;
 
 procedure TNFeManifestFlowTest.Rejection656WithPendingDocumentsWaits;
@@ -900,12 +1046,12 @@ begin
   FSefaz.RejectionCode:=656;
   ManifestResult:=Query(1);
 
-  AssertTrue('espera', ManifestResult.NextQuery > IncMinute(Now, 58));
-  AssertFalse('não insiste', Query(1).Queried);
+  AssertTrue('waits', ManifestResult.NextQuery > IncMinute(Now, 58));
+  AssertFalse('does not insist', Query(1).Queried);
   CheckNSU(1, '000000000000050', '000000000000060');
 
   Release(1);
-  AssertEquals('continua de onde parou', 10, Query(1).NewNotes);
+  AssertEquals('continues from where it stopped', 10, Query(1).NewNotes);
 end;
 
 procedure TNFeManifestFlowTest.InvalidRepliesSaveNothing;
@@ -922,7 +1068,7 @@ begin
     CheckNothingSaved(Query(1), 'SEFAZ');
   end;
 
-  AssertEquals('a consulta seguinte recupera tudo', 2, Query(1).NewNotes);
+  AssertEquals('the next query recovers everything', 2, Query(1).NewNotes);
 end;
 
 procedure TNFeManifestFlowTest.NoteWithoutKeySavesNothing;
@@ -943,7 +1089,7 @@ begin
   CheckNothingSaved(Query(1), 'o NSU não avançou');
 
   Execute('DELETE FROM TEST_FAILURE');
-  AssertEquals('a consulta seguinte recupera tudo', 3, Query(1).NewNotes);
+  AssertEquals('the next query recovers everything', 3, Query(1).NewNotes);
 end;
 
 procedure TNFeManifestFlowTest.FailureOnTheNSUUndoesTheBatch;
@@ -968,7 +1114,7 @@ begin
   CheckNSU(1, '000000000000009', '000000000000000');
 end;
 
-procedure TNFeManifestFlowTest.CienciaRejectedIsTriedAgain;
+procedure TNFeManifestFlowTest.AcknowledgmentRejectedIsTriedAgain;
 var
   ManifestResult: TManifestResult;
 begin
@@ -980,23 +1126,23 @@ begin
   AssertEquals(1, ManifestResult.NewNotes);
   AssertEquals(1, ManifestResult.Refused);
   AssertEquals(0, ManifestResult.Registered);
-  AssertEquals('a nota fica, sem ciência', 1, Count('NFE_MANIFEST WHERE EVENT_STATUS = '''''));
+  AssertEquals('the note stays, without acknowledgment', 1, Count('NFE_MANIFEST WHERE EVENT_STATUS = '''''));
   CheckNSU(1, '000000000000001', '000000000000001');
 
   FSefaz.EventCStat:=135;
-  AssertEquals('espera 1 hora', 0, Query(1).Registered);
-  ReleaseCiencias;
+  AssertEquals('waits 1 hour', 0, Query(1).Registered);
+  ReleaseAcknowledgments;
   ManifestResult:=Query(1);
 
-  AssertFalse('sem consultar notas', ManifestResult.Queried);
+  AssertFalse('without querying notes', ManifestResult.Queried);
   AssertEquals(1, ManifestResult.Registered);
   AssertEquals(0, Count('NFE_MANIFEST WHERE EVENT_STATUS = '''''));
 
   Query(1);
-  AssertEquals('não reenvia a aceita', 2, FSefaz.Events.Count);
+  AssertEquals('does not resend the accepted one', 2, FSefaz.Events.Count);
 end;
 
-procedure TNFeManifestFlowTest.CienciaBatchRejected;
+procedure TNFeManifestFlowTest.AcknowledgmentBatchRejected;
 begin
   AddSummary(CNPJ_A, 1, 1);
   FSefaz.BatchCStat:=215;
@@ -1006,7 +1152,7 @@ begin
   AssertEquals(1, Count('NFE_MANIFEST WHERE EVENT_STATUS = '''''));
 end;
 
-procedure TNFeManifestFlowTest.CienciaWithoutReply;
+procedure TNFeManifestFlowTest.AcknowledgmentWithoutReply;
 var
   ManifestResult: TManifestResult;
 begin
@@ -1017,16 +1163,69 @@ begin
   ManifestResult:=Query(1);
 
   AssertEquals(2, ManifestResult.NewNotes);
-  AssertEquals(2, ManifestResult.Failed);
+  AssertEquals('stops at the first', 1, ManifestResult.Failed);
+  AssertEquals(1, FSefaz.Events.Count);
   AssertEquals(2, Count('NFE_MANIFEST WHERE EVENT_STATUS = '''''));
 
   FSefaz.EventReply:=srNormal;
-  AssertEquals('espera 1 hora', 0, Query(1).Registered);
-  ReleaseCiencias;
-  AssertEquals(2, Query(1).Registered);
+  AssertEquals('the one not sent does not wait', 1, Query(1).Registered);
+  AssertEquals('the failed one waits 1 hour', 0, Query(1).Registered);
+  ReleaseAcknowledgments;
+  AssertEquals(1, Query(1).Registered);
 end;
 
-procedure TNFeManifestFlowTest.CienciaAlreadyRegistered;
+procedure TNFeManifestFlowTest.CheckBlockedService(ABatchCStat, AEventCStat: Integer);
+var
+  ManifestResult: TManifestResult;
+begin
+  FSefaz.BatchCStat:=ABatchCStat;
+  FSefaz.EventCStat:=AEventCStat;
+  FSefaz.Events.Clear;
+
+  ReleaseAcknowledgments;
+  ManifestResult:=Query(1);
+
+  AssertEquals(Format('requests, batch %d, event %d', [ABatchCStat, AEventCStat]), 1, FSefaz.Events.Count);
+  AssertEquals(1, ManifestResult.Failed);
+  AssertEquals(0, ManifestResult.Refused);
+  AssertEquals(3, Count('NFE_MANIFEST WHERE EVENT_STATUS = '''''));
+end;
+
+procedure TNFeManifestFlowTest.AcknowledgmentsStopWhenTheServiceIsBlocked;
+begin
+  AddSummary(CNPJ_A, 1, 1);
+  AddSummary(CNPJ_A, 2, 2);
+  AddSummary(CNPJ_A, 3, 3);
+
+  CheckBlockedService(656, 0);
+  CheckBlockedService(108, 0);
+  CheckBlockedService(109, 0);
+  CheckBlockedService(128, 656);
+
+  FSefaz.EventCStat:=135;
+  ReleaseAcknowledgments;
+  AssertEquals('once released, sends all of them', 3, Query(1).Registered);
+end;
+
+procedure TNFeManifestFlowTest.AcknowledgmentsContinueAfterOneRefusal;
+begin
+  AddSummary(CNPJ_A, 1, 1);
+  AddSummary(CNPJ_A, 2, 2);
+  AddSummary(CNPJ_A, 3, 3);
+  FSefaz.BatchCStat:=215;
+  FSefaz.EventCStat:=0;
+
+  AssertEquals(3, Query(1).Failed);
+
+  ReleaseAcknowledgments;
+  FSefaz.BatchCStat:=128;
+  FSefaz.EventCStat:=578;
+
+  AssertEquals(3, Query(1).Refused);
+  AssertEquals(6, FSefaz.Events.Count);
+end;
+
+procedure TNFeManifestFlowTest.AcknowledgmentAlreadyRegistered;
 begin
   AddSummary(CNPJ_A, 1, 1);
   FSefaz.EventCStat:=573;
@@ -1035,7 +1234,7 @@ begin
   AssertEquals(0, Count('NFE_MANIFEST WHERE EVENT_STATUS = '''''));
 end;
 
-procedure TNFeManifestFlowTest.CienciaAcceptedButNotSaved;
+procedure TNFeManifestFlowTest.AcknowledgmentAcceptedButNotSaved;
 begin
   AddSummary(CNPJ_A, 1, 1);
   Execute('INSERT INTO TEST_FAILURE VALUES (''STATUS'')');
@@ -1056,9 +1255,48 @@ begin
   FSefaz.EventCStat:=108;
 
   AssertEquals(1, Query(1).Failed);
-  ReleaseCiencias;
-  AssertEquals('não insiste', 0, Query(1).Failed);
+  ReleaseAcknowledgments;
+  AssertEquals('does not insist', 0, Query(1).Failed);
   AssertEquals(1, FSefaz.Events.Count);
+end;
+
+procedure TNFeManifestFlowTest.TwoQueriesAtTheSameTimeDoNotRepeatNotes;
+var
+  OtherSefaz: TSimulatedSefaz;
+  First, Second: TParallelQuery;
+  I: Integer;
+begin
+  OtherSefaz:=TSimulatedSefaz.Create;
+  First:=TParallelQuery.Create(FSefaz);
+  Second:=TParallelQuery.Create(OtherSefaz);
+  try
+    for I:=1 to 50 do
+    begin
+      AddFull(CNPJ_A, I, I);
+      OtherSefaz.Add(CNPJ_A, I, 'procNFe_v4.00.xsd', FullXML(I, 'FORNECEDOR FICTICIO'));
+    end;
+
+    TDirectoryUtil.GetNFePath(True);
+    TDirectoryUtil.GetErrPath;
+
+    ParallelWaiting:=0;
+
+    First.Start;
+    Second.Start;
+    First.WaitFor;
+    Second.WaitFor;
+
+    AssertEquals('the two asked at the same time. ' + First.Problem + ' / ' + Second.Problem, 2, ParallelWaiting);
+    AssertEquals('each note once. ' + First.Problem + ' / ' + Second.Problem, 50, Count('NFE_MANIFEST'));
+    AssertEquals(50, First.NewNotes + Second.NewNotes);
+    AssertTrue('only one is refused: ' + First.Problem + ' / ' + Second.Problem,
+      Pos('alterado por outra consulta', First.Problem + Second.Problem) > 0);
+    AssertTrue((First.Problem = '') or (Second.Problem = ''));
+  finally
+    Second.Free;
+    First.Free;
+    OtherSefaz.Free;
+  end;
 end;
 
 procedure TNFeManifestFlowTest.TwoEnterprisesDoNotMix;
@@ -1071,9 +1309,9 @@ begin
   CheckNSU(1, '000000000000005', '000000000000005');
   CheckNSU(2, '000000000000000', '000000000000000');
   AssertEquals(0, Count('NFE_MANIFEST WHERE ID_ENTERPRISE = 2'));
-  AssertEquals('ciência da A', CNPJ_A + '=' + NFeKey(1), Trim(FSefaz.Events.Text));
+  AssertEquals('acknowledgment of A', CNPJ_A + '=' + NFeKey(1), Trim(FSefaz.Events.Text));
 
-  AssertEquals('a espera da A não segura a B', 2, Query(2).NewNotes);
+  AssertEquals('the wait of A does not hold B', 2, Query(2).NewNotes);
   CheckNSU(1, '000000000000005', '000000000000005');
   CheckNSU(2, '000000000000009', '000000000000009');
   AssertEquals(1, Count('NFE_MANIFEST WHERE ID_ENTERPRISE = 1'));
@@ -1106,8 +1344,44 @@ begin
     RenameFile(TDirectoryUtil.GetCertificatePath + 'a.guardado', TDirectoryUtil.GetCertificatePath + CNPJ_A + '.pfx');
   end;
 
-  AssertTrue('bloqueia: ' + Message, Message <> '');
-  AssertEquals('nada foi enviado', 0, FSefaz.URLs.Count);
+  AssertTrue('blocks: ' + Message, Message <> '');
+  AssertEquals('nothing was sent', 0, FSefaz.URLs.Count);
+end;
+
+procedure TNFeManifestFlowTest.MissingPfxFileBlocksOnlyWhoUsesIt;
+var
+  Certificate: ICertificateService;
+  Enterprise: TEnterpriseModel;
+  Config: TFiscalConfig;
+begin
+  Config:=Default(TFiscalConfig);
+  Config.Environment:=feHomologation;
+  Config.PfxPath:='C:\nao-existe\a.pfx';
+
+  Certificate:=TCertificateService.Create;
+  Enterprise:=FRepository.Enterprise.FindByID(1);
+  try
+    AssertEquals('own certificate', '', Certificate.Locate(Enterprise, Config).Problem);
+
+    Enterprise.CNPJ:='11.222.333/0002-62';
+    AssertEquals('without its own', 'O certificado indicado em PfxFile não foi encontrado.', Certificate.Locate(Enterprise, Config).Problem);
+  finally
+    Enterprise.Free;
+  end;
+end;
+
+procedure TNFeManifestFlowTest.SessionUsesTheDefaultDatabase;
+var
+  Expected: String;
+begin
+  Expected:='';
+
+  if TDirectoryUtil.HasEmbeddedFirebird then
+  begin
+    Expected:=TDirectoryUtil.GetDataPath + 'database.fdb';
+  end;
+
+  AssertEquals(Expected, TSecureSettingsUtil.ReadFiscalSession.DatabaseName);
 end;
 
 procedure TNFeManifestFlowTest.InactiveEnterprise;
@@ -1164,7 +1438,7 @@ begin
 
   Note:=FRepository.NFeManifest.FindByNFeKey(1, NFeKey(3));
   try
-    AssertTrue('texto igual: ' + Note.XML, Pos(Expected, Note.XML) > 0);
+    AssertTrue('same text: ' + Note.XML, Pos(Expected, Note.XML) > 0);
   finally
     Note.Free;
   end;
@@ -1187,7 +1461,7 @@ begin
 
   AssertEquals('', ManifestResult.Problem);
   AssertEquals(1, Count('NFE_MANIFEST WHERE NFE_KEY = ''' + Key + ''''));
-  AssertEquals('ciência enviada', CNPJ_A + '=' + Key, Trim(FSefaz.Events.Text));
+  AssertEquals('acknowledgment sent', CNPJ_A + '=' + Key, Trim(FSefaz.Events.Text));
   AssertEquals(1, ManifestResult.Registered);
 end;
 
@@ -1198,11 +1472,150 @@ begin
   AddSummary(CNPJ_A, 1, 1);
   Query(1);
 
-  AssertEquals('distribuição e ciência', 2, FSefaz.URLs.Count);
+  AssertEquals('distribution and acknowledgment', 2, FSefaz.URLs.Count);
 
   for URL in FSefaz.URLs do
   begin
     AssertTrue(URL, Pos('://hom', URL) > 0);
+  end;
+end;
+
+procedure TNFeManifestFlowTest.SummaryDoesNotBringTheXML;
+var
+  Notes: TNFeManifestList;
+  Note: TNFeManifestModel;
+begin
+  AddSummary(CNPJ_A, 1, 1);
+  AddFull(CNPJ_A, 2, 2);
+  Query(1);
+
+  Notes:=FRepository.NFeManifest.FindSummaryByEnterprise(1);
+  try
+    AssertEquals(2, Notes.Count);
+
+    AssertEquals(NFeKey(1), Notes[0].NFeKey);
+    AssertFalse('summary', Notes[0].HasXML);
+
+    AssertEquals(NFeKey(2), Notes[1].NFeKey);
+    AssertTrue('full', Notes[1].HasXML);
+    AssertEquals('', Notes[1].XML);
+
+    Note:=FRepository.NFeManifest.FindByID(Notes[1].ID);
+    try
+      AssertTrue('by ID', Note.HasXML);
+      AssertEquals(SavedXML(2), Note.XML);
+    finally
+      Note.Free;
+    end;
+  finally
+    Notes.Free;
+  end;
+end;
+
+procedure TNFeManifestFlowTest.ReadingLeavesNoOpenTransaction;
+begin
+  AddFull(CNPJ_A, 1, 1);
+  Query(1);
+  CheckOpenTransactions('the query', 0);
+
+  FRepository.Enterprise.HasRegistrationFields;
+  CheckOpenTransactions('HasRegistrationFields', 0);
+
+  FRepository.Enterprise.FindByID(1).Free;
+  CheckOpenTransactions('FindByID of the enterprise', 0);
+
+  FRepository.Enterprise.FindByID(99).Free;
+  CheckOpenTransactions('FindByID without the enterprise', 0);
+
+  FRepository.Enterprise.FindAll.Free;
+  CheckOpenTransactions('FindAll', 0);
+
+  FRepository.NFeManifest.FindSummaryByEnterprise(1).Free;
+  CheckOpenTransactions('FindSummaryByEnterprise', 0);
+
+  FRepository.NFeManifest.FindByNFeKey(1, NFeKey(1)).Free;
+  CheckOpenTransactions('FindByNFeKey', 0);
+
+  FRepository.NFeManifest.FindByID(1).Free;
+  CheckOpenTransactions('FindByID of the note', 0);
+
+  FRepository.NFeManifest.CountByEnterprise(1);
+  CheckOpenTransactions('CountByEnterprise', 0);
+
+  FRepository.NFeManifest.IsCancelled(1, NFeKey(1));
+  CheckOpenTransactions('IsCancelled', 0);
+end;
+
+procedure TNFeManifestFlowTest.ReadingKeepsTheStartedTransaction;
+begin
+  FRepository.StartTransaction;
+  FRepository.Enterprise.UpdateActive(1, False);
+  FRepository.Enterprise.FindAll.Free;
+  CheckOpenTransactions('reading in the middle', 1);
+  FRepository.Rollback;
+
+  AssertEquals('the change was undone', 0, Count('ENTERPRISE WHERE IS_ACTIVE = 0'));
+  CheckOpenTransactions('Rollback', 0);
+end;
+
+procedure TNFeManifestFlowTest.DisconnectErrorGoesToTheLog;
+var
+  Service: IFirebirdConnectionService;
+  Files: TStringList;
+  Text, Name: String;
+begin
+  Service:=TFirebirdConnectionService.Create(FLogger, DatabaseName);
+  Service.Connect;
+  Service.Connection.BeforeDisconnect:=@FailToDisconnect;
+  Service:=Nil;
+
+  Text:='';
+  Files:=FindAllFiles(TDirectoryUtil.GetErrPath, '*.txt', False);
+  try
+    for Name in Files do
+    begin
+      Text:=Text + ReadFileToString(Name);
+    end;
+  finally
+    Files.Free;
+  end;
+
+  AssertTrue('error in the log', Pos('[DISCONNECT] ' + FAILURE, Text) > 0);
+end;
+
+procedure TNFeManifestFlowTest.InsertDoesNotLoseMemory;
+const
+  QUANTITY = 300;
+var
+  Enterprise: TEnterpriseModel;
+  Before: PtrUInt;
+  I: Integer;
+begin
+  Execute('SET GENERATOR GEN_ENTERPRISE_ID TO 1000');
+
+  Enterprise:=FRepository.Enterprise.FindByID(1);
+  try
+    FRepository.StartTransaction;
+    try
+      Before:=0;
+
+      for I:=0 to QUANTITY do
+      begin
+        Enterprise.CNPJ:=IntToStr(I);
+        FRepository.Enterprise.Insert(Enterprise);
+
+        if I = 0 then
+        begin
+          Before:=GetFPCHeapStatus.CurrHeapUsed;
+        end;
+      end;
+
+      AssertTrue('memory kept after the inserts', Int64(GetFPCHeapStatus.CurrHeapUsed) - Int64(Before) < QUANTITY * 8);
+    finally
+      FRepository.Rollback;
+    end;
+  finally
+    Enterprise.Free;
   end;
 end;
 

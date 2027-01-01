@@ -16,9 +16,9 @@ type
 
     procedure Next;
 
-    function SQL(ASQL: String): IFirebirdQueryService;
+    function SQL(const ASQL: String): IFirebirdQueryService;
 
-    function Param(AParamName: String; AValue: Variant): IFirebirdQueryService;
+    function Param(const AParamName: String; AValue: Variant): IFirebirdQueryService;
 
     function GetSQL: String;
 
@@ -29,11 +29,11 @@ type
 
     function GetFormattedSQL: String;
 
-    function FieldAsInteger(AFieldName: String): Integer;
-    function FieldAsSmallInt(AFieldName: String): SmallInt;
-    function FieldAsString(AFieldName: String): String;
-    function FieldAsDateTime(AFieldName: String): TDateTime;
-    function FieldAsCurrency(AFieldName: String): Currency;
+    function FieldAsInteger(const AFieldName: String): Integer;
+    function FieldAsSmallInt(const AFieldName: String): SmallInt;
+    function FieldAsString(const AFieldName: String): String;
+    function FieldAsDateTime(const AFieldName: String): TDateTime;
+    function FieldAsCurrency(const AFieldName: String): Currency;
 
   end;
 
@@ -52,9 +52,9 @@ type
 
     procedure Next;
 
-    function SQL(ASQL: String): IFirebirdQueryService;
+    function SQL(const ASQL: String): IFirebirdQueryService;
 
-    function Param(AParamName: String; AValue: Variant): IFirebirdQueryService;
+    function Param(const AParamName: String; AValue: Variant): IFirebirdQueryService;
 
     function GetSQL: String;
 
@@ -65,11 +65,11 @@ type
 
     function GetFormattedSQL: String;
 
-    function FieldAsInteger(AFieldName: String): Integer;
-    function FieldAsSmallInt(AFieldName: String): SmallInt;
-    function FieldAsString(AFieldName: String): String;
-    function FieldAsDateTime(AFieldName: String): TDateTime;
-    function FieldAsCurrency(AFieldName: String): Currency;
+    function FieldAsInteger(const AFieldName: String): Integer;
+    function FieldAsSmallInt(const AFieldName: String): SmallInt;
+    function FieldAsString(const AFieldName: String): String;
+    function FieldAsDateTime(const AFieldName: String): TDateTime;
+    function FieldAsCurrency(const AFieldName: String): Currency;
   end;
 
 implementation
@@ -87,7 +87,7 @@ begin
   FTransaction:=ATransaction;
   FLogger:=ALogger;
 
-  FQuery:=TSQLQuery.Create(nil);
+  FQuery:=TSQLQuery.Create(Nil);
 
   FQuery.DataBase:=FConnection.Connection;
   FQuery.Transaction:=FTransaction.Transaction;
@@ -105,7 +105,7 @@ begin
   FQuery.Next;
 end;
 
-function TFirebirdQueryService.SQL(ASQL: String): IFirebirdQueryService;
+function TFirebirdQueryService.SQL(const ASQL: String): IFirebirdQueryService;
 begin
   FQuery.Close;
 
@@ -115,7 +115,7 @@ begin
   Result:=Self;
 end;
 
-function TFirebirdQueryService.Param(AParamName: String; AValue: Variant): IFirebirdQueryService;
+function TFirebirdQueryService.Param(const AParamName: String; AValue: Variant): IFirebirdQueryService;
 begin
   FQuery.ParamByName(AParamName).Value:=AValue;
 
@@ -179,27 +179,27 @@ begin
   Result:=Self;
 end;
 
-function TFirebirdQueryService.FieldAsInteger(AFieldName: String): Integer;
+function TFirebirdQueryService.FieldAsInteger(const AFieldName: String): Integer;
 begin
   Result:=FQuery.FieldByName(AFieldName).AsInteger;
 end;
 
-function TFirebirdQueryService.FieldAsSmallInt(AFieldName: String): SmallInt;
+function TFirebirdQueryService.FieldAsSmallInt(const AFieldName: String): SmallInt;
 begin
   Result:=FQuery.FieldByName(AFieldName).AsInteger;
 end;
 
-function TFirebirdQueryService.FieldAsString(AFieldName: String): String;
+function TFirebirdQueryService.FieldAsString(const AFieldName: String): String;
 begin
   Result:=FQuery.FieldByName(AFieldName).AsString;
 end;
 
-function TFirebirdQueryService.FieldAsDateTime(AFieldName: String): TDateTime;
+function TFirebirdQueryService.FieldAsDateTime(const AFieldName: String): TDateTime;
 begin
   Result:=FQuery.FieldByName(AFieldName).AsDateTime;
 end;
 
-function TFirebirdQueryService.FieldAsCurrency(AFieldName: String): Currency;
+function TFirebirdQueryService.FieldAsCurrency(const AFieldName: String): Currency;
 begin
   Result:=FQuery.FieldByName(AFieldName).AsCurrency;
 end;

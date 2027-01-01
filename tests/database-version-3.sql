@@ -1,23 +1,3 @@
-/*
-  Banco vazio do ManifestoNFe, com a estrutura atual (versao 3).
-
-  A primeira configuracao do programa executa este arquivo quando o banco ainda
-  nao existe. Para criar um banco sem o programa, com o isql do Firebird (para um servidor):
-
-    CREATE DATABASE 'localhost:C:\caminho\database.fdb'
-      USER 'usuario' PASSWORD 'senha' DEFAULT CHARACTER SET WIN1252;
-    INPUT 'banco-inicial.sql';
-
-  Nao execute em um banco que ja existe: para isso ha atualizar-banco.sql.
-
-  Ao mudar a estrutura, aumente a versao aqui e em src\services\usetuprules.pas,
-  e acrescente a mudanca em atualizar-banco.sql, para os bancos em uso.
-
-  Versoes: 1 = sem o cadastro de empresas; 2 = com UF e IS_ACTIVE;
-  3 = com o XML original, os cancelamentos e as tentativas de ciencia.
-  Bancos criados antes deste arquivo nao tem a tabela SCHEMA_VERSION.
-*/
-
 CREATE TABLE SCHEMA_VERSION (
   VERSION INTEGER NOT NULL,
   APPLIED_AT TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,

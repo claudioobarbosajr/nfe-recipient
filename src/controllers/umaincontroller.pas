@@ -6,7 +6,7 @@ interface
 
 uses
   Classes, SysUtils, Forms, LCLIntf, DB, UMainView, UIRepositoryProvider, ULogService, UMessageController, UDirectoryUtil,
-    UFiscalRules, UEnterpriseModel;
+    UFiscalUtil, UEnterpriseModel;
 
 type
 
@@ -35,6 +35,7 @@ type
     procedure OnEnterpriseChange(Sender: TObject);
     procedure OnRefreshClick(Sender: TObject);
     procedure OnDownloadClick(Sender: TObject);
+    procedure OnException(Sender: TObject; E: Exception);
 
     procedure ShowResult(const ATitle, ADetail: String; ATypeMessage: TTypeMessage);
     procedure ShowEnvironment(const AConfig: TFiscalConfig);
@@ -54,8 +55,8 @@ implementation
 
 uses
   Controls, ACBrBase, UViewUtil, UOverlayUtil, ULoginController, ULoginView, UNFeManifestModel, UNFeManifestService,
-    UNFeManifestRules, USecureSettings, UEnterpriseView, UEnterpriseController, UEnterpriseRules, UPasswordView, UPasswordController,
-    USetupService, UQueryModeView, UQueryModeController, UQueryModeService, UQueryModeRules, LazUTF8;
+    UNFeManifestUtil, USecureSettingsUtil, UEnterpriseView, UEnterpriseController, UEnterpriseUtil, UPasswordView, UPasswordController,
+    USetupService, UQueryModeView, UQueryModeController, UQueryModeService, UQueryModeUtil, LazUTF8;
 
 { TMainController }
 
@@ -139,11 +140,11 @@ var
   Config: TFiscalConfig;
   Problem, Environment: String;
 begin
-  Config:=ReadFiscalConfig;
+  Config:=TSecureSettingsUtil.ReadFiscalConfig;
 
   ShowEnvironment(Config);
 
-  Problem:=QueryProblem(FSession, Config);
+  Problem:=TFiscalUtil.QueryProblem(FSession, Config);
 
   if Problem = '' then
   begin
@@ -162,19 +163,19 @@ begin
     Exit;
   end;
 
-  Environment:='Ambiente: ' + EnvironmentName(Config.Environment) + '. Empresa: ' + FormatCNPJ(SelectedEnterprise.CNPJ) + '. ';
+  Environment:='Ambiente: ' + TFiscalUtil.EnvironmentName(Config.Environment) + '. Empresa: ' + TEnterpriseUtil.FormatCNPJ(SelectedEnterprise.CNPJ) + '. ';
 
   Enterprise:=Nil;
   try
     try
       Enterprise:=FRepository.Enterprise.FindByID(SelectedEnterprise.ID);
 
-      if not Assigned(Enterprise) or not SameCNPJ(Enterprise.CNPJ, SelectedEnterprise.CNPJ) then
+      if not Assigned(Enterprise) or not TEnterpriseUtil.SameCNPJ(Enterprise.CNPJ, SelectedEnterprise.CNPJ) then
       begin
         raise Exception.Create('O cadastro da empresa mudou. Clique em Atualizar.');
       end;
 
-      Service := TNFeManifestService.Create(
+      Service:=TNFeManifestService.Create(
         Enterprise,
         FRepository,
         FLogger,
@@ -192,9 +193,9 @@ begin
 
       TypeMessage:=tmInformation;
 
-      if UTF8Length(ManifestResult.CienciaReason) > 120 then
+      if UTF8Length(ManifestResult.AcknowledgmentReason) > 120 then
       begin
-        ManifestResult.CienciaReason:=UTF8Copy(ManifestResult.CienciaReason, 1, 120) + '...';
+        ManifestResult.AcknowledgmentReason:=UTF8Copy(ManifestResult.AcknowledgmentReason, 1, 120) + '...';
       end;
 
       if (ManifestResult.Problem <> '') or (ManifestResult.Failed > 0) or (ManifestResult.Refused > 0) then
@@ -202,7 +203,7 @@ begin
         TypeMessage:=tmError;
       end;
 
-      ShowResult(ResultTitle(ManifestResult), Environment + ResultDetail(ManifestResult), TypeMessage);
+      ShowResult(TNFeManifestUtil.ResultTitle(ManifestResult), Environment + TNFeManifestUtil.ResultDetail(ManifestResult), TypeMessage);
     except
       on E:EACBrException do
       begin
@@ -240,7 +241,7 @@ end;
 
 procedure TMainController.ShowEnvironment(const AConfig: TFiscalConfig);
 begin
-  FMainView.EnvironmentLabel.Caption:=EnvironmentStatus(FSession, AConfig);
+  FMainView.EnvironmentLabel.Caption:=TFiscalUtil.EnvironmentStatus(FSession, AConfig);
 end;
 
 function TMainController.SelectedEnterprise: TEnterpriseModel;
@@ -274,7 +275,7 @@ begin
 
   if not FRepository.Enterprise.HasRegistrationFields then
   begin
-    FEnterpriseProblem:='Este banco ainda não tem o cadastro de empresas. Feche o programa e execute sql\atualizar-banco.sql ' +
+    FEnterpriseProblem:='Este banco ainda não tem o cadastro de empresas. Feche o programa e execute sql\update-database.sql ' +
       'no banco. Até lá, a consulta fica bloqueada.';
   end
   else
@@ -291,7 +292,7 @@ begin
 
     for I:=0 to FEnterprises.Count-1 do
     begin
-      FMainView.EnterpriseComboBox.Items.Add(FormatCNPJ(FEnterprises[I].CNPJ) + ' - ' + FEnterprises[I].LegalName);
+      FMainView.EnterpriseComboBox.Items.Add(TEnterpriseUtil.FormatCNPJ(FEnterprises[I].CNPJ) + ' - ' + FEnterprises[I].LegalName);
 
       if FEnterprises[I].ID = SelectedID then
       begin
@@ -370,11 +371,11 @@ begin
     Free;
   end;
 
-  ShowEnvironment(ReadFiscalConfig);
+  ShowEnvironment(TSecureSettingsUtil.ReadFiscalConfig);
 
   if Changed then
   begin
-    ShowResult('Consulta à SEFAZ.', SavedText(FSession, ReadFiscalConfig), tmInformation);
+    ShowResult('Consulta à SEFAZ.', TQueryModeUtil.SavedText(FSession, TSecureSettingsUtil.ReadFiscalConfig), tmInformation);
   end;
 end;
 
@@ -395,7 +396,7 @@ begin
     EnterpriseController:=Nil;
     EnterpriseView:=TEnterpriseView.Create(Nil);
     try
-      EnterpriseController:=TEnterpriseController.Create(EnterpriseView, FRepository, FLogger, ReadFiscalConfig);
+      EnterpriseController:=TEnterpriseController.Create(EnterpriseView, FRepository, FLogger, TSecureSettingsUtil.ReadFiscalConfig);
 
       EnterpriseView.ShowModal;
     finally
@@ -421,6 +422,7 @@ end;
 
 procedure TMainController.OnDownloadClick(Sender: TObject);
 var
+  NFeManifest: TNFeManifestModel;
   Stream: TFileStream;
   XML: String;
 begin
@@ -431,7 +433,19 @@ begin
     Exit;
   end;
 
-  if Trim(FMainView.NFeBufDataset.FieldByName('FULL_XML').AsString) = '' then
+  XML:='';
+
+  NFeManifest:=FRepository.NFeManifest.FindByID(FMainView.NFeBufDataset.FieldByName('ID').AsInteger);
+  try
+    if Assigned(NFeManifest) then
+    begin
+      XML:=NFeManifest.XML;
+    end;
+  finally
+    NFeManifest.Free;
+  end;
+
+  if Trim(XML) = '' then
   begin
     ShowResult('XML ainda não disponível.', 'Esta nota só tem o resumo. O XML completo chega em uma consulta depois da ciência.', tmError);
 
@@ -446,13 +460,51 @@ begin
     Exit;
   end;
 
-  XML:=FMainView.NFeBufDataset.FieldByName('FULL_XML').AsString;
-
   Stream:=TFileStream.Create(FMainView.SaveDialog.FileName, fmCreate);
   try
     Stream.WriteBuffer(XML[1], Length(XML));
   finally
     Stream.Free;
+  end;
+end;
+
+procedure TMainController.OnException(Sender: TObject; E: Exception);
+var
+  Target: TForm;
+  Detail: String;
+begin
+  Detail:=StringReplace(StringReplace(E.Message, #13, '', [rfReplaceAll]), #10, ' ', [rfReplaceAll]);
+
+  if FindInvalidUTF8Codepoint(PChar(Detail), Length(Detail)) >= 0 then
+  begin
+    Detail:=WinCPToUTF8(Detail);
+  end;
+
+  if UTF8Length(Detail) > 170 then
+  begin
+    Detail:=UTF8Copy(Detail, 1, 170) + '...';
+  end;
+
+  try
+    FLogger.Save(tlError, E.Message);
+  except
+    Detail:=Detail + LineEnding + 'O erro não foi gravado no log.';
+  end;
+
+  Target:=Screen.ActiveForm;
+
+  if Target = FMainView then
+  begin
+    Target:=Nil;
+  end;
+
+  with TOverlayUtil.Create(Target) do
+  try
+    FMessage:=TMessageController.Create;
+
+    FMessage.UserShowMessage('A operação não foi concluída.', Detail, [tmError]);
+  finally
+    Free;
   end;
 end;
 
@@ -481,7 +533,7 @@ begin
   FMainView.NFeBufDataset.CreateDataset;
   FMainView.NFeBufDataset.Open;
 
-  NFeManifestList:=FRepository.NFeManifest.FindByEnterprise(IDEnterprise);
+  NFeManifestList:=FRepository.NFeManifest.FindSummaryByEnterprise(IDEnterprise);
   try
     for I:=0 to NFeManifestList.Count-1 do
     begin
@@ -494,9 +546,8 @@ begin
       FMainView.NFeBufDataset.FieldByName('ISSUER').AsString:=NFeManifest.Issuer;
       FMainView.NFeBufDataset.FieldByName('TOTAL_VALUE').AsCurrency:=NFeManifest.TotalValue;
       FMainView.NFeBufDataset.FieldByName('NFE_KEY').AsString:=NFeManifest.NFeKey;
-      FMainView.NFeBufDataset.FieldByName('FULL_XML').AsString:=NFeManifest.XML;
-      FMainView.NFeBufDataset.FieldByName('EVENT_STATUS').AsString:=EventStatusText(
-        NFeManifest.EventStatus, NFeManifest.CienciaRefused = 1, NFeManifest.CienciaReason);
+      FMainView.NFeBufDataset.FieldByName('EVENT_STATUS').AsString:=TNFeManifestUtil.EventStatusText(
+        NFeManifest.EventStatus, NFeManifest.AcknowledgmentRefused = 1, NFeManifest.AcknowledgmentReason);
 
       if NFeManifest.IsCancelled = 1 then
       begin
@@ -522,6 +573,8 @@ end;
 
 constructor TMainController.Create(AMainView: TMainView; ARepository: IRepositoryProvider; ALogger: ILogger; const ASession: TFiscalSession);
 begin
+  inherited Create;
+
   FMainView:=AMainView;
   FRepository:=ARepository;
   FLogger:=ALogger;
@@ -541,11 +594,15 @@ begin
   FMainView.OnRefreshClick:=@OnRefreshClick;
   FMainView.OnDownloadClick:=@OnDownloadClick;
 
-  ShowEnvironment(ReadFiscalConfig);
+  Application.OnException:=@OnException;
+
+  ShowEnvironment(TSecureSettingsUtil.ReadFiscalConfig);
 end;
 
 destructor TMainController.Destroy;
 begin
+  Application.OnException:=Nil;
+
   FEnterprises.Free;
 
   inherited Destroy;

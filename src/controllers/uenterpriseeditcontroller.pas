@@ -33,58 +33,16 @@ type
     procedure Save;
 
   public
-    constructor Create(AView: TEnterpriseEditView; ARepository: IRepositoryProvider; ACertificate: ICertificateService;
-      ALogger: ILogger; AEnterprise: TEnterpriseModel; const ACertificateText: String);
+    constructor Create(AView: TEnterpriseEditView; ARepository: IRepositoryProvider; ACertificate: ICertificateService; ALogger: ILogger; AEnterprise: TEnterpriseModel; const ACertificateText: String);
 
   end;
 
 implementation
 
 uses
-  Controls, LazUTF8, UEnterpriseRules, UFiscalRules, UViewUtil;
+  Controls, LazUTF8, UEnterpriseUtil, UFiscalUtil, UViewUtil;
 
 { TEnterpriseEditController }
-
-constructor TEnterpriseEditController.Create(AView: TEnterpriseEditView; ARepository: IRepositoryProvider; ACertificate: ICertificateService;
-  ALogger: ILogger; AEnterprise: TEnterpriseModel; const ACertificateText: String);
-begin
-  inherited Create;
-
-  FView:=AView;
-  FRepository:=ARepository;
-  FCertificate:=ACertificate;
-  FLogger:=ALogger;
-  FEnterprise:=AEnterprise;
-
-  TViewUtil.AddBorder(FView);
-
-  FView.UFComboBox.Items.Delimiter:='|';
-  FView.UFComboBox.Items.DelimitedText:=UF_LIST;
-
-  FView.TitleLabel.Caption:='Nova empresa';
-
-  if not IsNew then
-  begin
-    FView.TitleLabel.Caption:='Editar empresa';
-    FView.LegalNameEdit.Text:=FEnterprise.LegalName;
-    FView.CNPJEdit.Text:=FormatCNPJ(FEnterprise.CNPJ);
-    FView.UFComboBox.ItemIndex:=FView.UFComboBox.Items.IndexOf(FEnterprise.UF);
-    FView.CurrentLabel.Caption:='Certificado atual: ' + ACertificateText + ' Para mantê-lo, não escolha outro.';
-  end;
-
-  FView.ChooseButton.OnClick:=@OnChooseClick;
-  FView.SaveButton.OnClick:=@OnSaveClick;
-end;
-
-function TEnterpriseEditController.IsNew: Boolean;
-begin
-  Result:=not Assigned(FEnterprise);
-end;
-
-procedure TEnterpriseEditController.ShowProblem(const AProblem: String);
-begin
-  FView.ProblemLabel.Caption:=AProblem;
-end;
 
 procedure TEnterpriseEditController.OnChooseClick(Sender: TObject);
 begin
@@ -96,6 +54,46 @@ begin
   FView.CertificateEdit.Text:=FView.OpenDialog.FileName;
   FView.PasswordEdit.Text:='';
   FView.PasswordEdit.SetFocus;
+end;
+
+procedure TEnterpriseEditController.OnSaveClick(Sender: TObject);
+var
+  Problem: String;
+begin
+  try
+    Problem:=FindProblem;
+
+    if Problem <> '' then
+    begin
+      ShowProblem(Problem);
+
+      Exit;
+    end;
+
+    Save;
+  except
+    on E:Exception do
+    begin
+      FLogger.Save(tlError, 'Cadastro de empresa não gravado. ' + E.Message);
+
+      ShowProblem('Não foi possível gravar. ' + E.Message);
+
+      Exit;
+    end;
+  end;
+
+  FView.PasswordEdit.Text:='';
+  FView.ModalResult:=mrOK;
+end;
+
+procedure TEnterpriseEditController.ShowProblem(const AProblem: String);
+begin
+  FView.ProblemLabel.Caption:=AProblem;
+end;
+
+function TEnterpriseEditController.IsNew: Boolean;
+begin
+  Result:=not Assigned(FEnterprise);
 end;
 
 function TEnterpriseEditController.DuplicateProblem: String;
@@ -114,9 +112,11 @@ begin
         Continue;
       end;
 
-      if SameCNPJ(Enterprises[I].CNPJ, FView.CNPJEdit.Text) then
+      if TEnterpriseUtil.SameCNPJ(Enterprises[I].CNPJ, FView.CNPJEdit.Text) then
       begin
-        Exit('Este CNPJ já está cadastrado: ' + Enterprises[I].LegalName + '.');
+        Result:='Este CNPJ já está cadastrado: ' + Enterprises[I].LegalName + '.';
+
+        Exit;
       end;
     end;
   finally
@@ -130,7 +130,7 @@ var
 begin
   Result:='';
 
-  if IsNew or SameCNPJ(FEnterprise.CNPJ, FView.CNPJEdit.Text) then
+  if IsNew or TEnterpriseUtil.SameCNPJ(FEnterprise.CNPJ, FView.CNPJEdit.Text) then
   begin
     Exit;
   end;
@@ -139,10 +139,12 @@ begin
   try
     if not Assigned(Current) then
     begin
-      Exit('A empresa não foi encontrada.');
+      Result:='A empresa não foi encontrada.';
+
+      Exit;
     end;
 
-    if not CanChangeCNPJ(FRepository.NFeManifest.CountByEnterprise(Current.ID), Current.LastReturnNSU) then
+    if not TEnterpriseUtil.CanChangeCNPJ(FRepository.NFeManifest.CountByEnterprise(Current.ID), Current.LastReturnNSU) then
     begin
       Result:='Esta empresa já tem notas ou consultas. Para outro CNPJ, cadastre uma nova empresa.';
     end;
@@ -167,10 +169,12 @@ begin
 
   if FView.PasswordEdit.Text = '' then
   begin
-    Exit('Digite a senha do certificado.');
+    Result:='Digite a senha do certificado.';
+
+    Exit;
   end;
 
-  Result:=CertificateProblem(
+  Result:=TEnterpriseUtil.CertificateProblem(
     FCertificate.Read(FView.CertificateEdit.Text, FView.PasswordEdit.Text),
     FView.CNPJEdit.Text,
     Now
@@ -179,7 +183,7 @@ end;
 
 function TEnterpriseEditController.FindProblem: String;
 begin
-  Result:=RegistrationProblem(
+  Result:=TEnterpriseUtil.RegistrationProblem(
     FView.LegalNameEdit.Text,
     FView.CNPJEdit.Text,
     FView.UFComboBox.Text,
@@ -209,7 +213,7 @@ begin
   Enterprise:=TEnterpriseModel.Create;
   try
     Enterprise.LegalName:=Trim(FView.LegalNameEdit.Text);
-    Enterprise.CNPJ:=FormatCNPJ(FView.CNPJEdit.Text);
+    Enterprise.CNPJ:=TEnterpriseUtil.FormatCNPJ(FView.CNPJEdit.Text);
     Enterprise.UF:=FView.UFComboBox.Text;
 
     FRepository.StartTransaction;
@@ -245,34 +249,34 @@ begin
   end;
 end;
 
-procedure TEnterpriseEditController.OnSaveClick(Sender: TObject);
-var
-  Problem: String;
+constructor TEnterpriseEditController.Create(AView: TEnterpriseEditView; ARepository: IRepositoryProvider; ACertificate: ICertificateService; ALogger: ILogger; AEnterprise: TEnterpriseModel; const ACertificateText: String);
 begin
-  try
-    Problem:=FindProblem;
+  inherited Create;
 
-    if Problem <> '' then
-    begin
-      ShowProblem(Problem);
+  FView:=AView;
+  FRepository:=ARepository;
+  FCertificate:=ACertificate;
+  FLogger:=ALogger;
+  FEnterprise:=AEnterprise;
 
-      Exit;
-    end;
+  TViewUtil.AddBorder(FView);
 
-    Save;
-  except
-    on E:Exception do
-    begin
-      FLogger.Save(tlError, 'Cadastro de empresa não gravado. ' + E.Message);
+  FView.UFComboBox.Items.Delimiter:='|';
+  FView.UFComboBox.Items.DelimitedText:=UF_LIST;
 
-      ShowProblem('Não foi possível gravar. ' + E.Message);
+  FView.TitleLabel.Caption:='Nova empresa';
 
-      Exit;
-    end;
+  if not IsNew then
+  begin
+    FView.TitleLabel.Caption:='Editar empresa';
+    FView.LegalNameEdit.Text:=FEnterprise.LegalName;
+    FView.CNPJEdit.Text:=TEnterpriseUtil.FormatCNPJ(FEnterprise.CNPJ);
+    FView.UFComboBox.ItemIndex:=FView.UFComboBox.Items.IndexOf(FEnterprise.UF);
+    FView.CurrentLabel.Caption:='Certificado atual: ' + ACertificateText + ' Para mantê-lo, não escolha outro.';
   end;
 
-  FView.PasswordEdit.Text:='';
-  FView.ModalResult:=mrOK;
+  FView.ChooseButton.OnClick:=@OnChooseClick;
+  FView.SaveButton.OnClick:=@OnSaveClick;
 end;
 
 end.

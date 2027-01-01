@@ -5,7 +5,7 @@ unit UCertificateService;
 interface
 
 uses
-  SysUtils, ACBrDFeSSL, UEnterpriseModel, UEnterpriseRules, UFiscalRules;
+  SysUtils, ACBrDFeSSL, UEnterpriseModel, UEnterpriseUtil, UFiscalUtil;
 
 type
 
@@ -51,25 +51,25 @@ type
 implementation
 
 uses
-  LazFileUtils, FileUtil, UDirectoryUtil, USecureSettings;
+  LazFileUtils, FileUtil, UDirectoryUtil, USecureSettingsUtil;
 
 { TCertificateService }
 
 function TCertificateService.GetFileName(const ACNPJ, ASuffix: String): String;
 begin
-  Result:=TDirectoryUtil.GetCertificatePath + NormalizeCNPJ(ACNPJ) + ASuffix + '.pfx';
+  Result:=TDirectoryUtil.GetCertificatePath + TEnterpriseUtil.NormalizeCNPJ(ACNPJ) + ASuffix + '.pfx';
 end;
 
 function TCertificateService.Locate(AEnterprise: TEnterpriseModel; const AConfig: TFiscalConfig): TCertificateSource;
 begin
   Result:=Default(TCertificateSource);
   Result.FileName:=GetFileName(AEnterprise.CNPJ, '');
-  Result.SecretName:=CertificateSecretName(AEnterprise.CNPJ);
+  Result.SecretName:=TEnterpriseUtil.CertificateSecretName(AEnterprise.CNPJ);
 
-  Result.Kind:=ChooseCertificate(
+  Result.Kind:=TEnterpriseUtil.ChooseCertificate(
     AEnterprise.ID,
     FileExists(Result.FileName),
-    HasSecret(Result.SecretName),
+    TSecureSettingsUtil.HasSecret(Result.SecretName),
     Result.Problem
   );
 
@@ -81,7 +81,36 @@ begin
     if Result.FileName = '' then
     begin
       Result.FileName:=TDirectoryUtil.GetDataPath + 'certificado.pfx';
+    end
+    else if not FileExists(Result.FileName) then
+    begin
+      Result.Problem:='O certificado indicado em PfxFile não foi encontrado.';
     end;
+  end;
+end;
+
+function TCertificateService.Read(const AFileName, APassword: String): TCertificateInfo;
+var
+  SSL: TDFeSSL;
+begin
+  Result:=Default(TCertificateInfo);
+
+  if not FileExists(AFileName) then
+  begin
+    Result.Problem:='O arquivo do certificado não foi encontrado.';
+
+    Exit;
+  end;
+
+  SSL:=TDFeSSL.Create;
+  try
+    SSL.SSLCryptLib:=cryOpenSSL;
+    SSL.ArquivoPFX:=AFileName;
+    SSL.Senha:=APassword;
+
+    Result:=ReadFrom(SSL);
+  finally
+    SSL.Free;
   end;
 end;
 
@@ -111,34 +140,9 @@ begin
   Result.ValidUntil:=ASSL.CertDataVenc;
 
   try
-    Result.HasPrivateKey:=ASSL.CalcHash(AnsiString('teste'), dgstSHA256, outBase64, True) <> '';
+    Result.HasPrivateKey:=ASSL.CalcHash(AnsiString('test'), dgstSHA256, outBase64, True) <> '';
   except
     Result.HasPrivateKey:=False;
-  end;
-end;
-
-function TCertificateService.Read(const AFileName, APassword: String): TCertificateInfo;
-var
-  SSL: TDFeSSL;
-begin
-  Result:=Default(TCertificateInfo);
-
-  if not FileExists(AFileName) then
-  begin
-    Result.Problem:='O arquivo do certificado não foi encontrado.';
-
-    Exit;
-  end;
-
-  SSL:=TDFeSSL.Create;
-  try
-    SSL.SSLCryptLib:=cryOpenSSL;
-    SSL.ArquivoPFX:=AFileName;
-    SSL.Senha:=APassword;
-
-    Result:=ReadFrom(SSL);
-  finally
-    SSL.Free;
   end;
 end;
 
@@ -153,7 +157,7 @@ begin
   end;
 
   try
-    Result:=Read(ASource.FileName, ReadSecret(ASource.SecretName));
+    Result:=Read(ASource.FileName, TSecureSettingsUtil.ReadSecret(ASource.SecretName));
   except
     on E:ESettings do
     begin
@@ -168,8 +172,8 @@ var
   HadPrevious, Moved: Boolean;
 begin
   Target:=GetFileName(ACNPJ, '');
-  Incoming:=GetFileName(ACNPJ, '.novo');
-  Previous:=GetFileName(ACNPJ, '.anterior');
+  Incoming:=GetFileName(ACNPJ, '.new');
+  Previous:=GetFileName(ACNPJ, '.previous');
 
   if not CopyFile(AFileName, Incoming, [cffOverwriteFile]) then
   begin
@@ -196,7 +200,7 @@ begin
       raise Exception.Create('Não foi possível gravar o certificado.');
     end;
 
-    WriteSecret(CertificateSecretName(ACNPJ), APassword);
+    TSecureSettingsUtil.WriteSecret(TEnterpriseUtil.CertificateSecretName(ACNPJ), APassword);
   except
     DeleteFile(Incoming);
 

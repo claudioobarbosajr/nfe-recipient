@@ -14,6 +14,7 @@ type
   TLoginView = class(TForm)
     CloseImage: TImage;
     ClosePanel: TPanel;
+    LoginButton: TButton;
     PasswordLabel: TLabel;
     PasswordEdit: TEdit;
     MenuImage: TImage;

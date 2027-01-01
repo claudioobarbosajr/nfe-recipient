@@ -17,7 +17,7 @@ type
     FPasswordToUse: String;
 
     procedure OnClose(Sender: TObject; var CloseAction: TCloseAction);
-    procedure OnChangePasswordEdit(Sender: TObject);
+    procedure OnLoginClick(Sender: TObject);
 
   public
     constructor Create(ALoginView: TLoginView);
@@ -27,7 +27,7 @@ type
 implementation
 
 uses
-  Controls, LCLType, USecureSettings, UViewUtil;
+  Controls, LCLType, USecureSettingsUtil, UViewUtil;
 
 { TLoginController }
 
@@ -41,33 +41,33 @@ begin
   CloseAction:=caFree;
 end;
 
-procedure TLoginController.OnChangePasswordEdit(Sender: TObject);
+procedure TLoginController.OnLoginClick(Sender: TObject);
 begin
   if FLoginView.PasswordEdit.Text <> FPasswordToUse then
   begin
-    if Length(FLoginView.PasswordEdit.Text) = Length(FPasswordToUse) then
-    begin
-      FLoginView.PasswordLabel.Caption:='Senha Inválida';
-      FLoginView.PasswordLabel.Font.Color:=$005352EE;
-    end;
+    FLoginView.PasswordLabel.Caption:='Senha Inválida';
+    FLoginView.PasswordLabel.Font.Color:=$005352EE;
+
+    FLoginView.PasswordEdit.SetFocus;
+    FLoginView.PasswordEdit.SelectAll;
 
     Exit;
   end;
 
-  FLoginView.ModalResult := mrYes;
+  FLoginView.ModalResult:=mrYes;
 end;
 
 constructor TLoginController.Create(ALoginView: TLoginView);
 begin
   inherited Create;
 
-  FPasswordToUse:=ReadSecret('login');
+  FPasswordToUse:=TSecureSettingsUtil.ReadSecret('login');
 
   FLoginView:=ALoginView;
   FLoginView.ModalResult:=mrNone;
 
   FLoginView.OnClose:=@OnClose;
-  FLoginView.PasswordEdit.OnChange:=@OnChangePasswordEdit;
+  FLoginView.LoginButton.OnClick:=@OnLoginClick;
 
   TViewUtil.AddBorder(FLoginView);
 end;

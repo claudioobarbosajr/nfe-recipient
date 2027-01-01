@@ -1,4 +1,4 @@
-unit UPasswordHash;
+unit UPasswordUtil;
 
 {$mode ObjFPC}{$H+}
 
@@ -7,8 +7,20 @@ interface
 uses
   SysUtils;
 
-function HashPassword(const APassword: String): String;
-function IsPasswordOf(const APassword, AHash: String): Boolean;
+type
+
+  { TPasswordUtil }
+
+  TPasswordUtil = class
+  private
+    class procedure Check(AStatus: LongInt);
+    class function DeriveKey(const APassword: String; const ASalt: TBytes; AIterations: Integer): TBytes;
+    class function ToHex(const ABytes: TBytes): String;
+    class function FromHex(const AText: String): TBytes;
+  public
+    class function HashPassword(const APassword: String): String;
+    class function IsPasswordOf(const APassword, AHash: String): Boolean;
+  end;
 
 implementation
 
@@ -24,14 +36,14 @@ const
   BCRYPT_ALG_HANDLE_HMAC_FLAG = 8;
   BCRYPT_USE_SYSTEM_PREFERRED_RNG = 2;
 
-function BCryptOpenAlgorithmProvider(out AHandle: Pointer; AName, AProvider: PWideChar; AFlags: ULONG): LongInt; stdcall;
-  external 'bcrypt.dll';
+function BCryptOpenAlgorithmProvider(out AHandle: Pointer; AName, AProvider: PWideChar; AFlags: ULONG): LongInt; stdcall; external 'bcrypt.dll';
 function BCryptCloseAlgorithmProvider(AHandle: Pointer; AFlags: ULONG): LongInt; stdcall; external 'bcrypt.dll';
 function BCryptGenRandom(AHandle: Pointer; ABuffer: PByte; ASize, AFlags: ULONG): LongInt; stdcall; external 'bcrypt.dll';
-function BCryptDeriveKeyPBKDF2(AHandle: Pointer; APassword: PByte; APasswordSize: ULONG; ASalt: PByte; ASaltSize: ULONG;
-  AIterations: QWord; AKey: PByte; AKeySize, AFlags: ULONG): LongInt; stdcall; external 'bcrypt.dll';
+function BCryptDeriveKeyPBKDF2(AHandle: Pointer; APassword: PByte; APasswordSize: ULONG; ASalt: PByte; ASaltSize: ULONG; AIterations: QWord; AKey: PByte; AKeySize, AFlags: ULONG): LongInt; stdcall; external 'bcrypt.dll';
 
-procedure Check(AStatus: LongInt);
+{ TPasswordUtil }
+
+class procedure TPasswordUtil.Check(AStatus: LongInt);
 begin
   if AStatus <> 0 then
   begin
@@ -39,7 +51,7 @@ begin
   end;
 end;
 
-function DeriveKey(const APassword: String; const ASalt: TBytes; AIterations: Integer): TBytes;
+class function TPasswordUtil.DeriveKey(const APassword: String; const ASalt: TBytes; AIterations: Integer): TBytes;
 var
   Handle: Pointer;
 begin
@@ -55,7 +67,7 @@ begin
   end;
 end;
 
-function ToHex(const ABytes: TBytes): String;
+class function TPasswordUtil.ToHex(const ABytes: TBytes): String;
 var
   Value: Byte;
 begin
@@ -67,7 +79,7 @@ begin
   end;
 end;
 
-function FromHex(const AText: String): TBytes;
+class function TPasswordUtil.FromHex(const AText: String): TBytes;
 var
   I, Value: Integer;
 begin
@@ -84,14 +96,16 @@ begin
   begin
     if not TryStrToInt('$' + Copy(AText, I * 2 + 1, 2), Value) then
     begin
-      Exit(Nil);
+      Result:=Nil;
+
+      Exit;
     end;
 
     Result[I]:=Value;
   end;
 end;
 
-function HashPassword(const APassword: String): String;
+class function TPasswordUtil.HashPassword(const APassword: String): String;
 var
   Salt: TBytes;
 begin
@@ -103,7 +117,7 @@ begin
   Result:=IntToStr(ITERATIONS) + ':' + ToHex(Salt) + ':' + ToHex(DeriveKey(APassword, Salt, ITERATIONS));
 end;
 
-function IsPasswordOf(const APassword, AHash: String): Boolean;
+class function TPasswordUtil.IsPasswordOf(const APassword, AHash: String): Boolean;
 var
   Parts: TStringArray;
   Salt, Expected, Found: TBytes;

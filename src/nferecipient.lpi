@@ -5,26 +5,26 @@
     <PathDelim Value="\"/>
     <General>
       <SessionStorage Value="InProjectDir"/>
-      <Title Value="Manifestão de NFe&apos;s"/>
+      <Title Value="Manifestação de NFe&apos;s"/>
       <Scaled Value="True"/>
       <ResourceType Value="res"/>
       <UseXPManifest Value="True"/>
       <XPManifest>
         <DpiAware Value="True"/>
-        <TextName Value="br.com.cb.manifestonfe"/>
-        <TextDesc Value="Manifestão de NFe&apos;s"/>
+        <TextName Value="br.com.cb.nferecipient"/>
+        <TextDesc Value="NFeRecipient"/>
       </XPManifest>
       <Icon Value="0"/>
       <Resources Count="2">
-        <Resource_0 FileName="..\sql\banco-inicial.sql" Type="RCDATA" ResourceName="BANCO_INICIAL"/>
-        <Resource_1 FileName="..\sql\atualizar-banco.sql" Type="RCDATA" ResourceName="BANCO_ATUALIZACAO"/>
+        <Resource_0 FileName="..\sql\initial-database.sql" Type="RCDATA" ResourceName="INITIAL_DATABASE"/>
+        <Resource_1 FileName="..\sql\update-database.sql" Type="RCDATA" ResourceName="UPDATE_DATABASE"/>
       </Resources>
     </General>
     <VersionInfo>
       <UseVersionInfo Value="True"/>
       <MajorVersionNr Value="1"/>
       <BuildNr Value="7"/>
-      <StringTable CompanyName="CB" FileDescription="Manifesto NFe" InternalName="Manifesto NFe" OriginalFilename="Manifesto NFe" ProductName="Manifesto NFe"/>
+      <StringTable CompanyName="CB" FileDescription="NFeRecipient" InternalName="NFeRecipient" OriginalFilename="NFeRecipient" ProductName="NFeRecipient"/>
     </VersionInfo>
     <BuildModes>
       <Item Name="Default" Default="True"/>
@@ -52,7 +52,7 @@
     </RequiredPackages>
     <Units>
       <Unit>
-        <Filename Value="cbmanifestonfe.lpr"/>
+        <Filename Value="nferecipient.lpr"/>
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
@@ -207,19 +207,19 @@
         <UnitName Value="UEnterpriseRepository"/>
       </Unit>
       <Unit>
-        <Filename Value="services\unfemanifestrules.pas"/>
+        <Filename Value="utils\unfemanifestutil.pas"/>
         <IsPartOfProject Value="True"/>
-        <UnitName Value="UNFeManifestRules"/>
+        <UnitName Value="UNFeManifestUtil"/>
       </Unit>
       <Unit>
-        <Filename Value="services\ufiscalrules.pas"/>
+        <Filename Value="utils\ufiscalutil.pas"/>
         <IsPartOfProject Value="True"/>
-        <UnitName Value="UFiscalRules"/>
+        <UnitName Value="UFiscalUtil"/>
       </Unit>
       <Unit>
-        <Filename Value="services\usecuresettings.pas"/>
+        <Filename Value="utils\usecuresettingsutil.pas"/>
         <IsPartOfProject Value="True"/>
-        <UnitName Value="USecureSettings"/>
+        <UnitName Value="USecureSettingsUtil"/>
       </Unit>
       <Unit>
         <Filename Value="services\unfemanifestservice.pas"/>
@@ -237,9 +237,9 @@
         <UnitName Value="USQLNFeManifestUtil"/>
       </Unit>
       <Unit>
-        <Filename Value="services\uenterpriserules.pas"/>
+        <Filename Value="utils\uenterpriseutil.pas"/>
         <IsPartOfProject Value="True"/>
-        <UnitName Value="UEnterpriseRules"/>
+        <UnitName Value="UEnterpriseUtil"/>
       </Unit>
       <Unit>
         <Filename Value="services\ucertificateservice.pas"/>
@@ -283,7 +283,7 @@
     <Version Value="11"/>
     <PathDelim Value="\"/>
     <Target>
-      <Filename Value="../bin/ManifestoNFe"/>
+      <Filename Value="../bin/NFeRecipient"/>
     </Target>
     <SearchPaths>
       <IncludeFiles Value="$(ProjOutDir)"/>

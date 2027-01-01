@@ -29,37 +29,9 @@ type
 implementation
 
 uses
-  Controls, USetupRules, UViewUtil;
+  Controls, USetupUtil, UViewUtil;
 
 { TPasswordController }
-
-constructor TPasswordController.Create(AView: TPasswordView; AService: ISetupService; ALogger: ILogger);
-begin
-  inherited Create;
-
-  FView:=AView;
-  FService:=AService;
-  FLogger:=ALogger;
-
-  TViewUtil.AddBorder(FView);
-
-  FView.SaveButton.OnClick:=@OnSaveClick;
-end;
-
-function TPasswordController.FindProblem: String;
-begin
-  if not FService.IsLoginPassword(FView.CurrentEdit.Text) then
-  begin
-    Exit('A senha atual está incorreta.');
-  end;
-
-  Result:=NewPasswordProblem(FView.LoginEdit.Text, FView.ConfirmEdit.Text);
-
-  if (Result = '') and (FView.LoginEdit.Text = FView.CurrentEdit.Text) then
-  begin
-    Result:='A nova senha é igual à atual.';
-  end;
-end;
 
 procedure TPasswordController.OnSaveClick(Sender: TObject);
 var
@@ -93,6 +65,36 @@ begin
   FView.LoginEdit.Text:='';
   FView.ConfirmEdit.Text:='';
   FView.ModalResult:=mrOK;
+end;
+
+function TPasswordController.FindProblem: String;
+begin
+  if not FService.IsLoginPassword(FView.CurrentEdit.Text) then
+  begin
+    Result:='A senha atual está incorreta.';
+
+    Exit;
+  end;
+
+  Result:=TSetupUtil.NewPasswordProblem(FView.LoginEdit.Text, FView.ConfirmEdit.Text);
+
+  if (Result = '') and (FView.LoginEdit.Text = FView.CurrentEdit.Text) then
+  begin
+    Result:='A nova senha é igual à atual.';
+  end;
+end;
+
+constructor TPasswordController.Create(AView: TPasswordView; AService: ISetupService; ALogger: ILogger);
+begin
+  inherited Create;
+
+  FView:=AView;
+  FService:=AService;
+  FLogger:=ALogger;
+
+  TViewUtil.AddBorder(FView);
+
+  FView.SaveButton.OnClick:=@OnSaveClick;
 end;
 
 end.
