@@ -19,7 +19,7 @@ Tenha em mãos o certificado digital A1 da empresa (`.pfx`) e a senha dele.
 1. Execute o instalador `NFeRecipient-<versão>.exe`. O Windows pede um administrador e pode avisar que o editor é desconhecido: o instalador não tem assinatura digital.
 2. Abra o programa com o usuário do Windows, sem executar como administrador. Crie a senha de entrada e confirme a criação do banco vazio.
 3. Entre com a senha. Em Menu, Empresas, Nova empresa, preencha razão social, CNPJ e UF, escolha o certificado, digite a senha dele e salve.
-4. Em Menu, Consulta à SEFAZ, escolha Produção, digite a senha de entrada e confirme. A partir daí, cada consulta registra a Ciência da Operação em nome da empresa, com valor fiscal.
+4. Em Menu, Consulta à SEFAZ, escolha Produção, digite a senha de entrada e confirme.
 5. Feche e abra o programa. No alto da tela deve aparecer PRODUÇÃO.
 6. Em Menu, Manifestações, faça a primeira consulta e confira o resultado.
 7. Combine com o cliente quem guarda a senha de entrada e como será feita a cópia de segurança.
@@ -65,13 +65,11 @@ Banco, configuração, senhas, certificados, XMLs e log ficam em `C:\ProgramData
 
 O programa já se chamou Manifesto NFe. Em um computador com o nome antigo, o instalador pede para fechar o programa, copia os dados de `C:\ProgramData\ManifestoNFe` para `C:\ProgramData\NFeRecipient` e remove o executável e os atalhos antigos. Os dados originais ficam na pasta antiga. Se já houver dados na pasta nova, nada é copiado.
 
-Todos os usuários do Windows deste computador usam os mesmos dados, um de cada vez. Qualquer um deles também pode copiar ou apagar o banco, os XMLs e os certificados, e abrir as senhas guardadas. Em uma atualização, quem já usava o programa deve abri-lo primeiro: é nessa hora que as senhas passam a valer para os outros usuários.
+Em uma atualização, quem já usava o programa deve abri-lo primeiro: é nessa hora que as senhas passam a valer para os outros usuários.
 
 Para a cópia de segurança, feche o programa e copie a pasta inteira.
 
 Para trocar de computador, feche o programa e copie `database.fdb`, `homologation.fdb` (se existir), `firebirdconnection.ini`, `fiscal.ini` e as pastas `certificates` e `nfe`. Ao abrir, o programa pede a senha de entrada que já era usada. Depois, escolha de novo o certificado de cada empresa e digite a senha dele.
-
-Não há como recuperar a senha de entrada esquecida pela tela.
 
 ## Banco em um servidor
 

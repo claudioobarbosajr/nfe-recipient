@@ -24,8 +24,8 @@ Os nomes usam o CNPJ, e não o número da empresa, porque a empresa 1 de um banc
 pode não ser a empresa 1 do outro. Se faltar só o arquivo ou só a senha, a
 consulta é bloqueada em vez de recorrer à configuração antiga.
 
-A senha é protegida pelo Windows neste computador, e todos os usuários dele
-podem usá-la. Em outro computador, escolha o certificado de novo.
+A senha é protegida pelo Windows neste computador. Em outro computador, escolha
+o certificado de novo.
 
 Antes de cada consulta, o programa confere senha, chave privada, validade e a
 raiz do CNPJ (8 primeiros caracteres). Se algo não bater, nada é enviado.

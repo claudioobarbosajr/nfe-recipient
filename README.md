@@ -12,8 +12,6 @@ Feito em Lazarus/Free Pascal, com os componentes do [Projeto ACBr](https://proje
 - Separa produção e homologação, cada uma com o seu banco.
 - Protege as senhas com o recurso do próprio Windows, para uso só naquele computador.
 
-> **Atenção:** com a consulta ligada em Produção, cada consulta registra a Ciência da Operação em nome da empresa, com valor fiscal. A consulta começa desligada. Use primeiro a homologação.
-
 ## Compilar
 
 Você precisa de:
@@ -39,8 +37,32 @@ lazbuild --build-all nferecipient.lpi
 
 ## Licença
 
-Copyright 2026 Cláudio Osmar Barbosa Junior.
+NFeRecipient  
+Copyright 2026 Cláudio Osmar Barbosa Junior  
+Licenciado sob a Apache License, versão 2.0. [Texto completo](LICENSE), em inglês, que é o que vale.
 
-O código deste projeto usa a [licença Apache 2.0](LICENSE). Ele é fornecido como está, sem garantia. Confira com o seu contador antes de usá-lo em produção.
+### O que ela permite
+
+- Usar de graça, inclusive em empresas.
+- Copiar, modificar e distribuir, até em produtos pagos.
+- Usar as patentes de quem contribuiu com o código, se houver. Quem processar alguém por patente por causa do programa perde esse direito.
+
+### O que ela exige de quem distribui
+
+- Entregar junto uma cópia da licença.
+- Manter os avisos de autoria.
+- Indicar os arquivos que modificou.
+
+### O que ela não dá
+
+- Direito de usar o nome ou a marca do autor, além de citar a origem.
+
+### Garantia e responsabilidade
+
+- O programa é fornecido como está, sem garantia de nenhum tipo.
+- Quem usa decide se ele serve para o seu caso e assume os riscos.
+- O autor não responde por danos causados pelo uso, salvo quando a lei exigir.
+
+As bibliotecas de terceiros seguem as licenças delas.
 
 As bibliotecas em `bin` (cliente do Firebird, OpenSSL, libxml2, libxslt e libiconv) e os esquemas XML da NF-e pertencem aos seus autores e seguem as licenças deles.
