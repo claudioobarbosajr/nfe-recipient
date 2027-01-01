@@ -29,6 +29,7 @@ lazbuild --build-all nferecipient.lpi
 
 - [Instalação e uso](installer/README.md)
 - [Cadastro de empresas](docs/enterprise-registration.md)
+- [Documentação do projeto](docs/project-documentation.md)
 
 ## Testes
 
