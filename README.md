@@ -39,7 +39,7 @@ lazbuild --build-all nferecipient.lpi
 
 NFeRecipient  
 Copyright 2026 Cláudio Osmar Barbosa Junior  
-Licenciado sob a Apache License, versão 2.0. [Texto completo](LICENSE), em inglês, que é o que vale.
+Licenciado sob a Apache License, versão 2.0. Este é um resumo em português; o [texto oficial](https://github.com/claudioobarbosajr/nfe-recipient/blob/main/LICENSE) está em inglês.
 
 ### O que ela permite
 
