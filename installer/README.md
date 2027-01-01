@@ -28,7 +28,7 @@ Para atualizar, feche o programa e execute o instalador novo por cima: os dados 
 
 ## Atualização a partir da versão com nomes em português
 
-Até a versão 1.0.0.7, as pastas, os arquivos e as chaves de configuração tinham nomes em português. Ao abrir, o programa novo converte tudo sozinho, uma única vez:
+Nas versões geradas até 31/12/2026, as pastas, os arquivos e as chaves de configuração tinham nomes em português. Ao abrir, o programa novo converte tudo sozinho, uma única vez:
 
 | Antes | Depois |
 | --- | --- |

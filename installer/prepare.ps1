@@ -56,6 +56,13 @@ foreach ($name in 'fbclient.dll', 'firebird.msg', 'ib_util.dll', 'icudt63.dll', 
 Copy-Item "$PSScriptRoot\firebird.conf" $package
 $expected += 'firebird.conf'
 
+New-Item -ItemType Directory -Force "$package\licenses" | Out-Null
+foreach ($name in 'README.txt', 'NFeRecipient-Apache-2.0.txt', 'LGPL-2.0.txt', 'LGPL-2.1.txt', 'Lazarus-modifiedLGPL.txt',
+  'ICU-63.1.txt', 'OpenSSL-1.0.2q.txt', 'OpenSSL-1.1.1j.txt', 'libxml2.txt', 'libxslt-libexslt.txt', 'zlib.txt') {
+  Copy-Item "$PSScriptRoot\licenses\$name" "$package\licenses\$name"
+  $expected += "licenses\$name"
+}
+
 foreach ($line in Get-Content "$PSScriptRoot\files.txt") {
   if (-not $line.Trim() -or $line.StartsWith('#')) { continue }
   if (-not $line.StartsWith('bin/')) { throw "Unexpected line in files.txt: $line" }
@@ -70,7 +77,7 @@ $found = @(Get-ChildItem $package -Recurse -File | ForEach-Object { $_.FullName.
 $difference = @(Compare-Object ($expected | Sort-Object) ($found | Sort-Object))
 if ($difference.Count -gt 0) { throw "Files different from the list: $($difference.InputObject -join ', ')" }
 
-$allowed = '^(NFeRecipient\.exe|firebird\.(msg|conf)|icudt63l\.dat|I(D)?PLicense\.txt|[^\\]+\.dll|plugins\\engine13\.dll|intl\\fbintl\.(dll|conf)|tzdata\\\w+\.(dat|res)|Schemas\\([^\\]+\\)*[^\\]+\.xsd)$'
+$allowed = '^(NFeRecipient\.exe|firebird\.(msg|conf)|icudt63l\.dat|I(D)?PLicense\.txt|licenses\\[\w.-]+\.txt|[^\\]+\.dll|plugins\\engine13\.dll|intl\\fbintl\.(dll|conf)|tzdata\\\w+\.(dat|res)|Schemas\\([^\\]+\\)*[^\\]+\.xsd)$'
 $forbidden = @($found | Where-Object { $_ -notmatch $allowed })
 if ($forbidden.Count -gt 0) { throw "File type not allowed in the installer: $($forbidden -join ', ')" }
 
